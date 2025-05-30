@@ -17,7 +17,7 @@ interface AiOptimizerProps {
 }
 
 function htmlToText(html: string): string {
-  if (typeof window === 'undefined') return html;
+  if (typeof window === 'undefined') return html; // Should not happen in client component
   try {
     const tempEl = document.createElement('div');
     tempEl.innerHTML = html;
@@ -27,32 +27,6 @@ function htmlToText(html: string): string {
     return html; // Fallback to original HTML if conversion fails
   }
 }
-
-// Basic text to HTML conversion (e.g., newlines to <p> or <br>)
-// The AI returns plain text, so we need to format it somewhat for the editor.
-function plainTextToHtml(text: string): string {
-  if (!text) return '';
-  return text
-    .split(/\n\s*\n/) // Split by double newlines (paragraphs)
-    .map(paragraph => {
-      if (paragraph.trim() === '') return '';
-      // Split lines within paragraph, handle simple list-like structures
-      const lines = paragraph.split('\n').map(line => {
-        line = line.trim();
-        if (line.startsWith('- ') || line.startsWith('* ')) {
-          return `<li>${line.substring(2)}</li>`;
-        }
-        return line;
-      }).join('<br />'); // Join lines with <br> if not a list item
-
-      if (lines.includes('<li>')) {
-        return `<ul>${lines.replace(/<br \/>/g, '')}</ul>`; // Basic list handling
-      }
-      return `<p>${lines}</p>`;
-    })
-    .join('');
-}
-
 
 const AiOptimizer: FC<AiOptimizerProps> = ({ currentResumeHtml, onOptimizedResume, jobDescription: initialJobDescription }) => {
   const [isLoading, setIsLoading] = useState(false);
@@ -81,7 +55,8 @@ const AiOptimizer: FC<AiOptimizerProps> = ({ currentResumeHtml, onOptimizedResum
 
     try {
       const result: OptimizeResumeOutput = await optimizeResume(input);
-      const optimizedHtml = plainTextToHtml(result.optimizedResume);
+      // The AI should now return HTML directly in result.optimizedResume
+      const optimizedHtml = result.optimizedResume; 
       setOptimizedContentPreview(optimizedHtml);
       setSuggestions(result.suggestions);
       toast({
@@ -148,6 +123,7 @@ const AiOptimizer: FC<AiOptimizerProps> = ({ currentResumeHtml, onOptimizedResum
           <div className="space-y-2 pt-4">
             <h3 className="text-lg font-semibold text-foreground">Optimized Resume Preview:</h3>
             <ScrollArea className="h-[200px] w-full rounded-md border p-2 editor-content bg-muted/30">
+              {/* The preview now directly uses the HTML from the AI */}
               <div dangerouslySetInnerHTML={{ __html: optimizedContentPreview }} />
             </ScrollArea>
             <Button onClick={applyOptimization} variant="outline" className="w-full">

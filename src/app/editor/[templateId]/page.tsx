@@ -143,8 +143,8 @@ export default function EditorPage() {
   if (!isMounted || !template) {
     return (
       <div className="space-y-6">
-        <div className="flex justify-between items-center">
-          <Skeleton className="h-10 w-40" /> {/* Title */}
+        <div className="flex justify-end items-center"> {/* Changed from justify-between */}
+          {/* <Skeleton className="h-10 w-40" /> Title Skeleton Removed */}
           <div className="flex gap-2">
             <Skeleton className="h-10 w-10" /> {/* AI Optimize Button Skeleton */}
             <Skeleton className="h-10 w-10" /> {/* Three-dot Menu Skeleton */}
@@ -159,10 +159,7 @@ export default function EditorPage() {
   return (
     <TooltipProvider>
       <div className="space-y-6">
-        <div className="flex flex-wrap justify-between items-center gap-4">
-          <h1 className="text-2xl font-semibold text-primary flex-grow text-center md:text-left order-first md:order-none w-full md:w-auto mb-4 md:mb-0">
-            Editing: {template.name}
-          </h1>
+        <div className="flex justify-end items-center gap-4"> {/* Changed from justify-between and removed H1 */}
           <div className="flex gap-2">
             <Tooltip>
               <TooltipTrigger asChild>

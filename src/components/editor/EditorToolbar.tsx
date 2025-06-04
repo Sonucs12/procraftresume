@@ -30,28 +30,28 @@ const fontFamilies = [
 ];
 
 const fontSizes = [
-  { label: '8pt', value: '1' },
-  { label: '10pt', value: '2' },
-  { label: '11pt', value: '3' },
-  { label: '12pt', value: '4' },
-  { label: '14pt', value: '5' },
-  { label: '18pt', value: '6' },
-  { label: '24pt', value: '7' },
+  { label: '8pt', value: '1' }, // Corresponds to <font size="1">
+  { label: '10pt', value: '2' },// Corresponds to <font size="2">
+  { label: '11pt', value: '3' },// Corresponds to <font size="3"> (Default)
+  { label: '12pt', value: '4' },// Corresponds to <font size="4">
+  { label: '14pt', value: '5' },// Corresponds to <font size="5">
+  { label: '18pt', value: '6' },// Corresponds to <font size="6">
+  { label: '24pt', value: '7' },// Corresponds to <font size="7">
 ];
 
 const colorPalette = [
   { name: 'Black', value: '#000000' },
   { name: 'Red', value: '#FF0000' },
-  { name: 'Green', value: '#00FF00' },
+  { name: 'Green', value: '#008000' }, // Darker Green
   { name: 'Blue', value: '#0000FF' },
-  { name: 'Yellow', value: '#FFFF00' },
+  { name: 'Yellow', value: '#CCCC00' }, // Darker Yellow for better visibility on white
   { name: 'Magenta', value: '#FF00FF' },
   { name: 'Cyan', value: '#00FFFF' },
   { name: 'Orange', value: '#FFA500' },
   { name: 'Purple', value: '#800080' },
   { name: 'Brown', value: '#A52A2A' },
   { name: 'Gray', value: '#808080' },
-  { name: 'White', value: '#FFFFFF' },
+  { name: 'Dark Blue', value: '#00008B' }, // Added
 ];
 
 
@@ -60,9 +60,9 @@ const EditorToolbar: FC<EditorToolbarProps> = ({ editorRef, onContentChange }) =
 
   const execCmd = (command: string, value?: string) => {
     if (editorRef.current) {
-      editorRef.current.focus();
+      editorRef.current.focus(); // Ensure editor has focus before executing command
       document.execCommand(command, false, value);
-      onContentChange();
+      onContentChange(); // Sync content after command
     }
   };
 
@@ -81,7 +81,7 @@ const EditorToolbar: FC<EditorToolbarProps> = ({ editorRef, onContentChange }) =
           </tr>
         </tbody>
       </table>
-      <p><br></p>
+      <p><br></p> {/* Add a paragraph break after table for easier editing */}
     `;
     execCmd('insertHTML', html);
   };
@@ -92,10 +92,13 @@ const EditorToolbar: FC<EditorToolbarProps> = ({ editorRef, onContentChange }) =
       const reader = new FileReader();
       reader.onload = (e) => {
         const dataUrl = e.target?.result as string;
+        // Insert image wrapped in a paragraph, with default styling
+        // Add a paragraph with a line break after the image for easier continuation of typing
         const imgHtml = `<p><img src="${dataUrl}" alt="uploaded image" style="max-width: 150px; max-height: 150px; margin: 5px; float: left;" /></p><p><br></p>`;
         execCmd('insertHTML', imgHtml);
       };
       reader.readAsDataURL(file);
+      // Reset file input value to allow uploading the same file again
       if (imageInputRef.current) {
         imageInputRef.current.value = "";
       }
@@ -105,7 +108,7 @@ const EditorToolbar: FC<EditorToolbarProps> = ({ editorRef, onContentChange }) =
   const triggerImageUpload = () => {
     imageInputRef.current?.click();
   };
-
+  
   const applyTextColor = (color: string) => {
     execCmd('foreColor', color);
   };
@@ -187,14 +190,10 @@ const EditorToolbar: FC<EditorToolbarProps> = ({ editorRef, onContentChange }) =
 
         <Popover>
           <PopoverTrigger asChild>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button variant="outline" size="icon" aria-label="Text Color">
-                  <Palette />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent><p>Text Color</p></TooltipContent>
-            </Tooltip>
+            {/* Tooltip removed from here to avoid potential conflict with Popover trigger */}
+            <Button variant="outline" size="icon" aria-label="Text Color">
+              <Palette />
+            </Button>
           </PopoverTrigger>
           <PopoverContent className="w-auto p-2">
             <div className="grid grid-cols-4 gap-1">
@@ -216,6 +215,7 @@ const EditorToolbar: FC<EditorToolbarProps> = ({ editorRef, onContentChange }) =
             </div>
           </PopoverContent>
         </Popover>
+
 
         <Separator orientation="vertical" className="h-8 mx-1" />
 
@@ -261,7 +261,7 @@ const EditorToolbar: FC<EditorToolbarProps> = ({ editorRef, onContentChange }) =
           onChange={handleImageUpload}
           accept="image/*"
           style={{ display: 'none' }}
-          aria-label="Image upload"
+          aria-hidden="true" // Hide from assistive technologies as it's triggered by button
         />
 
         <Separator orientation="vertical" className="h-8 mx-1" />

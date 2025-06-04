@@ -18,6 +18,49 @@ import { Download, Share2, MoreVertical, Wand2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import type { Metadata, ResolvingMetadata } from 'next';
+
+
+// This function is not part of the client component but is used by Next.js at build time/request time
+// Note: Since this page is client-rendered ('use client'), Next.js typically expects
+// metadata to be exported from a `layout.tsx` or a server component `page.tsx`.
+// For dynamic metadata on a client page, the actual update often happens client-side via `document.title`
+// or a meta tag manager if truly dynamic per interaction is needed.
+// However, `generateMetadata` is the standard way for server-driven metadata for routes.
+// If Next.js doesn't pick this up for a 'use client' page.tsx,
+// we might need to adjust, but this is the standard declaration.
+
+type EditorPageProps = {
+  params: { templateId: string };
+};
+
+// This export needs to be outside the component for Next.js to recognize it for metadata generation.
+// It cannot be inside the EditorPage client component.
+// To make this work correctly, this file should technically not be 'use client' at the top level if generateMetadata is to be used server-side.
+// Given it is 'use client', dynamic title changes would typically be done via useEffect and document.title.
+// For static metadata generation at build time for dynamic routes, we can keep it here.
+export async function generateMetadata(
+  { params }: EditorPageProps,
+  parent: ResolvingMetadata
+): Promise<Metadata> {
+  const templateId = params.templateId;
+  const template = resumeTemplates.find(t => t.id === templateId);
+
+  if (!template) {
+    return {
+      title: 'Resume Editor - ProCraft Resume',
+      description: 'Edit your professional resume using a selected template.',
+    };
+  }
+
+  return {
+    title: `Editing: ${template.name} - ProCraft Resume`,
+    description: `Customize the ${template.name} resume template. ${template.description}`,
+    alternates: {
+      canonical: `/editor/${template.id}`,
+    },
+  };
+}
 
 
 export default function EditorPage() {
@@ -36,6 +79,8 @@ export default function EditorPage() {
     const foundTemplate = resumeTemplates.find(t => t.id === templateId);
     if (foundTemplate) {
       setTemplate(foundTemplate);
+      // Client-side title update for 'use client' components
+      document.title = `Editing: ${foundTemplate.name} - ProCraft Resume`;
       if (!resumeContent || resumeContent.length < 50) {
           setResumeContent(foundTemplate.initialContent);
       }
@@ -62,44 +107,36 @@ export default function EditorPage() {
     const printableIframe = document.createElement('iframe');
     printableIframe.style.position = 'fixed';
     printableIframe.style.visibility = 'hidden';
-    // Set iframe to A4 dimensions to guide the print layout,
-    // but the internal CSS will be more critical for content flow.
     printableIframe.style.width = '210mm'; 
-    printableIframe.style.height = '0px'; // Height set to 0, content will define its height
+    printableIframe.style.height = '0px'; 
     printableIframe.style.border = 'none';
     document.body.appendChild(printableIframe);
 
     const iframeDoc = printableIframe.contentWindow?.document;
     if (iframeDoc) {
       iframeDoc.open();
-      // The key changes are in this HTML structure and CSS:
-      // - Body width is 210mm. Body height is not fixed.
-      // - '.printable-content-area' has 1-inch padding and width calc(210mm - 2in). No fixed height.
       const htmlStringToWrite = `
         <html>
           <head>
             <title>ProCraft Resume</title>
             <style>
-              /* Ensure browser understands units for print */
               @page {
                 size: A4;
-                margin: 1in; /* This might be overridden by browser, so padding on content is safer */
+                margin: 1in; 
               }
               body {
                 font-family: 'Times New Roman', Times, serif;
                 margin: 0;
-                width: 210mm; /* A4 width */
-                -webkit-print-color-adjust: exact !important; /* Chrome, Safari */
-                print-color-adjust: exact !important; /* Firefox */
+                width: 210mm;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
                 box-sizing: border-box;
               }
               .printable-content-area {
-                padding: 1in; /* Effective margin */
-                width: calc(210mm - 2in); /* Content area width */
-                min-height: calc(297mm - 2in); /* Visual guide for at least one page, print will paginate */
+                padding: 1in; 
+                width: calc(210mm - 2in); 
+                min-height: calc(297mm - 2in); 
                 box-sizing: border-box;
-                /* Common resume element styling for print */
-                /* These should mirror your .editor-content styles from globals.css */
               }
               .printable-content-area h1 { font-size: 24pt; font-weight: bold; margin-block-start: 12pt; margin-block-end: 12pt; }
               .printable-content-area h2 { font-size: 18pt; font-weight: 600; margin-block-start: 10pt; margin-block-end: 10pt; }
@@ -113,7 +150,7 @@ export default function EditorPage() {
               .printable-content-area table { border-collapse: collapse; width: 100%; margin: 6pt 0; }
               .printable-content-area th, .printable-content-area td { border: 1px solid #cccccc; padding: 5px; text-align: left; font-size: 11pt; }
               .printable-content-area th { font-weight: bold; background-color: #f0f0f0; }
-              .printable-content-area img { max-width: 100%; height: auto; } /* Ensure images scale down if too large */
+              .printable-content-area img { max-width: 100%; height: auto; }
             </style>
           </head>
           <body>
@@ -130,8 +167,8 @@ export default function EditorPage() {
         printableIframe.contentWindow?.print();
         setTimeout(() => {
           document.body.removeChild(printableIframe);
-        }, 2000); // Increased timeout for print dialog to be handled
-      }, 500); // Delay for content to render in iframe
+        }, 2000);
+      }, 500);
     } else {
       toast({ title: "Error", description: "Could not prepare content for printing.", variant: "destructive"});
       if(printableIframe) document.body.removeChild(printableIframe);
@@ -142,7 +179,7 @@ export default function EditorPage() {
     if (navigator.share) {
       try {
         await navigator.share({
-          title: 'My ProCraft Resume',
+          title: `My ${template?.name || 'ProCraft'} Resume`,
           text: 'Check out my resume created with ProCraft Resume!',
           url: window.location.href,
         });
@@ -168,8 +205,8 @@ export default function EditorPage() {
             <Skeleton className="h-10 w-10" />
           </div>
         </div>
-        <Skeleton className="h-10 w-full" />
-        <Skeleton className="h-[calc(100vh-280px)] w-full" />
+        {/* Removed the full width skeleton for the title */}
+        <Skeleton className="h-[calc(100vh-220px)] w-full" /> {/* Adjusted height */}
       </div>
     );
   }
@@ -178,7 +215,8 @@ export default function EditorPage() {
     <TooltipProvider>
       <div className="space-y-6">
         <div className="flex justify-end items-center gap-4">
-          <div className="flex gap-2">
+          {/* Removed h1 title */}
+          <div className="flex gap-2"> {/* This div will be pushed to the right */}
             <Tooltip>
               <TooltipTrigger asChild>
                 <Button

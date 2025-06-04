@@ -1,8 +1,14 @@
+import type { Metadata } from 'next';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Edit3, FileDown, LayoutGrid, Sparkles } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+
+export const metadata: Metadata = {
+  title: 'ProCraft Resume - AI-Powered Professional Resume Builder',
+  description: 'Build, optimize, and download professional resumes with ProCraft Resume. Choose from ATS-friendly templates and get AI-powered suggestions to land your dream job.',
+};
 
 const features = [
   {

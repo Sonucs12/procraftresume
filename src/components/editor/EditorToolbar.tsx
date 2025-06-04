@@ -2,8 +2,9 @@
 'use client';
 
 import type { FC, RefObject } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
-  Bold, Italic, Underline, List, ListOrdered, Table, Undo, Redo, Image as ImageIcon, AlignLeft, AlignCenter, AlignRight, Palette, Link as LinkIcon, Link2Off
+  Bold, Italic, Underline, List, ListOrdered, Table, Undo, Redo, Image as ImageIcon, AlignLeft, AlignCenter, AlignRight, Palette, Link as LinkIcon
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -12,7 +13,7 @@ import {
 import { Separator } from '@/components/ui/separator';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import React from 'react';
+import LinkDialog from './LinkDialog'; // Import the new LinkDialog
 
 interface EditorToolbarProps {
   editorRef: RefObject<HTMLDivElement>;
@@ -30,52 +31,104 @@ const fontFamilies = [
 ];
 
 const fontSizes = [
-  { label: '8pt', value: '1' }, // Corresponds to <font size="1">
-  { label: '10pt', value: '2' },// Corresponds to <font size="2">
-  { label: '11pt', value: '3' },// Corresponds to <font size="3"> (Default)
-  { label: '12pt', value: '4' },// Corresponds to <font size="4">
-  { label: '14pt', value: '5' },// Corresponds to <font size="5">
-  { label: '18pt', value: '6' },// Corresponds to <font size="6">
-  { label: '24pt', value: '7' },// Corresponds to <font size="7">
+  { label: '8pt', value: '1' },
+  { label: '10pt', value: '2' },
+  { label: '11pt', value: '3' },
+  { label: '12pt', value: '4' },
+  { label: '14pt', value: '5' },
+  { label: '18pt', value: '6' },
+  { label: '24pt', value: '7' },
 ];
 
 const colorPalette = [
-  { name: 'Black', value: '#000000' },
-  { name: 'Red', value: '#FF0000' },
-  { name: 'Green', value: '#008000' }, // Darker Green
-  { name: 'Blue', value: '#0000FF' },
-  { name: 'Yellow', value: '#CCCC00' }, // Darker Yellow for better visibility on white
-  { name: 'Magenta', value: '#FF00FF' },
-  { name: 'Cyan', value: '#00FFFF' },
-  { name: 'Orange', value: '#FFA500' },
-  { name: 'Purple', value: '#800080' },
-  { name: 'Brown', value: '#A52A2A' },
-  { name: 'Gray', value: '#808080' },
-  { name: 'Dark Blue', value: '#00008B' },
+  { name: 'Black', value: '#000000' }, { name: 'Red', value: '#FF0000' },
+  { name: 'Green', value: '#008000' }, { name: 'Blue', value: '#0000FF' },
+  { name: 'Yellow', value: '#CCCC00' }, { name: 'Magenta', value: '#FF00FF' },
+  { name: 'Cyan', value: '#00FFFF' }, { name: 'Orange', value: '#FFA500' },
+  { name: 'Purple', value: '#800080' }, { name: 'Brown', value: '#A52A2A' },
+  { name: 'Gray', value: '#808080' }, { name: 'Dark Blue', value: '#00008B' },
 ];
-
 
 const EditorToolbar: FC<EditorToolbarProps> = ({ editorRef, onContentChange }) => {
   const imageInputRef = React.useRef<HTMLInputElement>(null);
+  const [isLinkDialogOpen, setIsLinkDialogOpen] = useState(false);
+  const [linkDialogInitialUrl, setLinkDialogInitialUrl] = useState('');
+  const [currentSelectionRange, setCurrentSelectionRange] = useState<Range | null>(null);
 
   const execCmd = (command: string, value?: string) => {
     if (editorRef.current) {
-      editorRef.current.focus();
+      editorRef.current.focus(); // Ensure editor has focus before executing command
       document.execCommand(command, false, value);
       onContentChange();
     }
   };
 
-  const createLink = () => {
-    const url = window.prompt('Enter the URL:');
-    if (url) {
-      execCmd('createLink', url);
-    }
-  };
+  const handleLinkButtonClick = useCallback(() => {
+    if (!editorRef.current) return;
+    editorRef.current.focus();
 
-  const unlink = () => {
-    execCmd('unlink');
-  };
+    const selection = window.getSelection();
+    if (!selection || selection.rangeCount === 0) {
+      setLinkDialogInitialUrl('');
+      setCurrentSelectionRange(null); // No specific range for a new link without selection
+      setIsLinkDialogOpen(true);
+      return;
+    }
+
+    const range = selection.getRangeAt(0);
+    setCurrentSelectionRange(range.cloneRange()); // Store the current range
+
+    let currentNode: Node | null = range.startContainer;
+    let existingAnchor: HTMLAnchorElement | null = null;
+
+    // Traverse up to find an encompassing anchor tag
+    while (currentNode && currentNode !== editorRef.current) {
+      if (currentNode.nodeName === 'A') {
+        existingAnchor = currentNode as HTMLAnchorElement;
+        break;
+      }
+      currentNode = currentNode.parentNode;
+    }
+    
+    // If selection is collapsed and start container is text node, check its parent
+    if (!existingAnchor && range.collapsed && range.startContainer.parentNode?.nodeName === 'A') {
+        existingAnchor = range.startContainer.parentNode as HTMLAnchorElement;
+    }
+
+
+    if (existingAnchor) {
+      setLinkDialogInitialUrl(existingAnchor.getAttribute('href') || '');
+    } else {
+      setLinkDialogInitialUrl('');
+    }
+    setIsLinkDialogOpen(true);
+  }, [editorRef]);
+
+  const handleLinkDialogSubmit = useCallback((action: 'save' | 'remove', url?: string) => {
+    setIsLinkDialogOpen(false);
+    if (!editorRef.current) return;
+
+    // Restore selection if one was stored
+    if (currentSelectionRange) {
+      const selection = window.getSelection();
+      if (selection) {
+        selection.removeAllRanges();
+        selection.addRange(currentSelectionRange);
+      }
+    }
+    editorRef.current.focus(); // Re-focus the editor
+
+    if (action === 'remove') {
+      document.execCommand('unlink');
+    } else if (action === 'save' && url) {
+      // execCommand createLink will update if selection is already a link, or create new
+      document.execCommand('createLink', false, url);
+    }
+
+    onContentChange();
+    setCurrentSelectionRange(null); // Clear stored range
+  }, [editorRef, onContentChange, currentSelectionRange]);
+
 
   const insertTable = () => {
     const html = `
@@ -93,7 +146,7 @@ const EditorToolbar: FC<EditorToolbarProps> = ({ editorRef, onContentChange }) =
         </tbody>
       </table>
       <p><br></p>
-    `;
+    `; // Added <p><br></p> for spacing after table
     execCmd('insertHTML', html);
   };
 
@@ -223,7 +276,6 @@ const EditorToolbar: FC<EditorToolbarProps> = ({ editorRef, onContentChange }) =
           </PopoverContent>
         </Popover>
 
-
         <Separator orientation="vertical" className="h-8 mx-1" />
 
         <Tooltip>
@@ -245,19 +297,11 @@ const EditorToolbar: FC<EditorToolbarProps> = ({ editorRef, onContentChange }) =
         
         <Tooltip>
           <TooltipTrigger asChild>
-            <Button variant="outline" size="icon" onClick={createLink} aria-label="Create Link">
+            <Button variant="outline" size="icon" onClick={handleLinkButtonClick} aria-label="Edit Link">
               <LinkIcon />
             </Button>
           </TooltipTrigger>
-          <TooltipContent><p>Create Link</p></TooltipContent>
-        </Tooltip>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button variant="outline" size="icon" onClick={unlink} aria-label="Remove Link">
-              <Link2Off />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent><p>Remove Link</p></TooltipContent>
+          <TooltipContent><p>Create/Edit Link</p></TooltipContent>
         </Tooltip>
 
         <Separator orientation="vertical" className="h-8 mx-1" />
@@ -314,10 +358,16 @@ const EditorToolbar: FC<EditorToolbarProps> = ({ editorRef, onContentChange }) =
           </TooltipTrigger>
           <TooltipContent><p>Align Text Right</p></TooltipContent>
         </Tooltip>
-
       </div>
+      <LinkDialog 
+        isOpen={isLinkDialogOpen}
+        onOpenChange={setIsLinkDialogOpen}
+        initialUrl={linkDialogInitialUrl}
+        onSubmit={handleLinkDialogSubmit}
+      />
     </TooltipProvider>
   );
 };
 
 export default EditorToolbar;
+

@@ -62,47 +62,66 @@ export default function EditorPage() {
     const printableIframe = document.createElement('iframe');
     printableIframe.style.position = 'fixed';
     printableIframe.style.visibility = 'hidden';
-    printableIframe.style.width = '210mm';
-    printableIframe.style.height = '297mm';
+    // Set iframe to A4 dimensions to guide the print layout,
+    // but the internal CSS will be more critical for content flow.
+    printableIframe.style.width = '210mm'; 
+    printableIframe.style.height = '0px'; // Height set to 0, content will define its height
     printableIframe.style.border = 'none';
     document.body.appendChild(printableIframe);
 
     const iframeDoc = printableIframe.contentWindow?.document;
     if (iframeDoc) {
       iframeDoc.open();
-      const htmlStringToWrite =
-        '<html>\n' +
-        '  <head>\n' +
-        '    <title>ProCraft Resume</title>\n' +
-        '    <style>\n' +
-        "      @import url('https://fonts.googleapis.com/css2?family=Geist+Sans:wght@400;500;600;700&display=swap');\n" +
-        '      body { \n' +
-        "        font-family: 'Times New Roman', Times, serif; \n" +
-        '        margin: 0; \n' +
-        '        width: 210mm; \n' +
-        '        height: 297mm; \n' +
-        '        box-sizing: border-box;\n' +
-        '      }\n' +
-        '      .editor-content h1 { font-size: 24pt; font-weight: bold; margin-top: 12pt; margin-bottom: 12pt; }\n' +
-        '      .editor-content h2 { font-size: 18pt; font-weight: 600; margin-top: 10pt; margin-bottom: 10pt; }\n' +
-        '      .editor-content h3 { font-size: 14pt; font-weight: 600; margin-top: 8pt; margin-bottom: 8pt; }\n' +
-        '      .editor-content p { font-size: 11pt; margin-top: 6pt; margin-bottom: 6pt; line-height: normal; }\n' +
-        '      .editor-content ul, .editor-content ol { margin-top: 6pt; margin-bottom: 6pt; padding-left: 20pt; font-size: 11pt; }\n' +
-        '      .editor-content li { margin-bottom: 3pt; }\n' +
-        '      .editor-content hr { border: none; border-top: 1px solid #ccc; margin: 1em 0; }\n' +
-        '      .editor-content strong { font-weight: bold; }\n' +
-        '      .editor-content em { font-style: italic; }\n' +
-        '      .editor-content table { border-collapse: collapse; width: 100%; margin: 6pt 0; }\n' +
-        '      .editor-content th, .editor-content td { border: 1px solid #cccccc; padding: 5px; text-align: left; font-size: 11pt; }\n' +
-        '      .editor-content th { font-weight: bold; background-color: #f0f0f0; }\n' +
-        '    </style>\n' +
-        '  </head>\n' +
-        '  <body>\n' +
-        '    <div class="editor-content" style="padding: 1in; width: calc(210mm - 2in); height: calc(297mm - 2in); box-sizing: border-box;">\n' +
-        resumeContent +
-        '\n    </div>\n' +
-        '  </body>\n' +
-        '</html>';
+      // The key changes are in this HTML structure and CSS:
+      // - Body width is 210mm. Body height is not fixed.
+      // - '.printable-content-area' has 1-inch padding and width calc(210mm - 2in). No fixed height.
+      const htmlStringToWrite = `
+        <html>
+          <head>
+            <title>ProCraft Resume</title>
+            <style>
+              /* Ensure browser understands units for print */
+              @page {
+                size: A4;
+                margin: 1in; /* This might be overridden by browser, so padding on content is safer */
+              }
+              body {
+                font-family: 'Times New Roman', Times, serif;
+                margin: 0;
+                width: 210mm; /* A4 width */
+                -webkit-print-color-adjust: exact !important; /* Chrome, Safari */
+                print-color-adjust: exact !important; /* Firefox */
+                box-sizing: border-box;
+              }
+              .printable-content-area {
+                padding: 1in; /* Effective margin */
+                width: calc(210mm - 2in); /* Content area width */
+                min-height: calc(297mm - 2in); /* Visual guide for at least one page, print will paginate */
+                box-sizing: border-box;
+                /* Common resume element styling for print */
+                /* These should mirror your .editor-content styles from globals.css */
+              }
+              .printable-content-area h1 { font-size: 24pt; font-weight: bold; margin-block-start: 12pt; margin-block-end: 12pt; }
+              .printable-content-area h2 { font-size: 18pt; font-weight: 600; margin-block-start: 10pt; margin-block-end: 10pt; }
+              .printable-content-area h3 { font-size: 14pt; font-weight: 600; margin-block-start: 8pt; margin-block-end: 8pt; }
+              .printable-content-area p { font-size: 11pt; margin-block-start: 6pt; margin-block-end: 6pt; line-height: normal; }
+              .printable-content-area ul, .printable-content-area ol { margin-block-start: 6pt; margin-block-end: 6pt; padding-inline-start: 20pt; font-size: 11pt; }
+              .printable-content-area li { margin-block-end: 3pt; }
+              .printable-content-area hr { border: none; border-top: 1px solid #ccc; margin: 1em 0; }
+              .printable-content-area strong { font-weight: bold; }
+              .printable-content-area em { font-style: italic; }
+              .printable-content-area table { border-collapse: collapse; width: 100%; margin: 6pt 0; }
+              .printable-content-area th, .printable-content-area td { border: 1px solid #cccccc; padding: 5px; text-align: left; font-size: 11pt; }
+              .printable-content-area th { font-weight: bold; background-color: #f0f0f0; }
+              .printable-content-area img { max-width: 100%; height: auto; } /* Ensure images scale down if too large */
+            </style>
+          </head>
+          <body>
+            <div class="printable-content-area">
+              ${resumeContent}
+            </div>
+          </body>
+        </html>`;
       iframeDoc.write(htmlStringToWrite);
       iframeDoc.close();
 
@@ -111,8 +130,8 @@ export default function EditorPage() {
         printableIframe.contentWindow?.print();
         setTimeout(() => {
           document.body.removeChild(printableIframe);
-        }, 2000);
-      }, 500);
+        }, 2000); // Increased timeout for print dialog to be handled
+      }, 500); // Delay for content to render in iframe
     } else {
       toast({ title: "Error", description: "Could not prepare content for printing.", variant: "destructive"});
       if(printableIframe) document.body.removeChild(printableIframe);
@@ -143,15 +162,14 @@ export default function EditorPage() {
   if (!isMounted || !template) {
     return (
       <div className="space-y-6">
-        <div className="flex justify-end items-center"> {/* Changed from justify-between */}
-          {/* <Skeleton className="h-10 w-40" /> Title Skeleton Removed */}
+        <div className="flex justify-end items-center">
           <div className="flex gap-2">
-            <Skeleton className="h-10 w-10" /> {/* AI Optimize Button Skeleton */}
-            <Skeleton className="h-10 w-10" /> {/* Three-dot Menu Skeleton */}
+            <Skeleton className="h-10 w-10" />
+            <Skeleton className="h-10 w-10" />
           </div>
         </div>
-        <Skeleton className="h-10 w-full" /> {/* Toolbar skeleton */}
-        <Skeleton className="h-[calc(100vh-280px)] w-full" /> {/* Editor area skeleton */}
+        <Skeleton className="h-10 w-full" />
+        <Skeleton className="h-[calc(100vh-280px)] w-full" />
       </div>
     );
   }
@@ -159,7 +177,7 @@ export default function EditorPage() {
   return (
     <TooltipProvider>
       <div className="space-y-6">
-        <div className="flex justify-end items-center gap-4"> {/* Changed from justify-between and removed H1 */}
+        <div className="flex justify-end items-center gap-4">
           <div className="flex gap-2">
             <Tooltip>
               <TooltipTrigger asChild>

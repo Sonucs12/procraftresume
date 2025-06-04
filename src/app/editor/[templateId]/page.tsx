@@ -2,14 +2,19 @@
 'use client';
 
 import { useParams, useRouter } from 'next/navigation';
-import React, { useEffect, useState, useCallback, useRef } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import type { ResumeTemplate } from '@/types';
 import { resumeTemplates } from '@/data/templates';
-import ResumeEditor from '@/components/editor/ResumeEditor';
-import EditorToolbar from '@/components/editor/EditorToolbar';
-import AiOptimizer from '@/components/AiOptimizer';
+import DedicatedEditorView from '@/components/editor/DedicatedEditorView';
+import AiOptimizerDialog from '@/components/AiOptimizer'; // Renamed import
 import { Button } from '@/components/ui/button';
-import { Download, ArrowLeft, Share2 } from 'lucide-react';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Download, ArrowLeft, Share2, MoreVertical, Wand2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Skeleton } from '@/components/ui/skeleton';
 
@@ -22,19 +27,23 @@ export default function EditorPage() {
   const [template, setTemplate] = useState<ResumeTemplate | null>(null);
   const [resumeContent, setResumeContent] = useState<string>('');
   const [isMounted, setIsMounted] = useState(false);
-  const editorRef = useRef<HTMLDivElement>(null);
+  const [isAiOptimizerOpen, setIsAiOptimizerOpen] = useState(false);
 
   useEffect(() => {
     setIsMounted(true);
     const foundTemplate = resumeTemplates.find(t => t.id === templateId);
     if (foundTemplate) {
       setTemplate(foundTemplate);
-      setResumeContent(foundTemplate.initialContent);
+      // Initialize resumeContent only if it's currently empty or significantly different
+      // This helps preserve user edits if they navigate away and back (though full persistence isn't implemented)
+      if (!resumeContent || resumeContent.length < 50) { // Arbitrary threshold to check if it's "empty"
+          setResumeContent(foundTemplate.initialContent);
+      }
     } else {
       toast({ title: "Template not found", description: "Redirecting to templates page.", variant: "destructive" });
       router.push('/templates');
     }
-  }, [templateId, router, toast]);
+  }, [templateId, router, toast, resumeContent]); // Added resumeContent to deps to re-evaluate if needed
 
   const handleContentChange = useCallback((newContent: string) => {
     setResumeContent(newContent);
@@ -42,20 +51,8 @@ export default function EditorPage() {
   
   const handleOptimizedResume = useCallback((optimizedHtml: string) => {
     setResumeContent(optimizedHtml);
-    if (editorRef.current) {
-      editorRef.current.innerHTML = optimizedHtml; // Directly update editor if needed
-    }
+    // The DedicatedEditorView will update its internal editor via its `currentContent` prop change
   }, []);
-
-  const syncEditorContentFromDOM = useCallback(() => {
-    if (editorRef.current) {
-      const currentDOMContent = editorRef.current.innerHTML;
-      if (resumeContent !== currentDOMContent) {
-        setResumeContent(currentDOMContent);
-      }
-    }
-  }, [resumeContent]);
-
 
   const handleDownloadPdf = () => {
     toast({
@@ -72,7 +69,7 @@ export default function EditorPage() {
     document.body.appendChild(printableIframe);
 
     const iframeDoc = printableIframe.contentWindow?.document;
-    if (iframeDoc) { // Removed editorRef.current check here, will use resumeContent
+    if (iframeDoc) {
       iframeDoc.open();
       const htmlStringToWrite =
         '<html>\n' +
@@ -81,16 +78,15 @@ export default function EditorPage() {
         '    <style>\n' +
         "      @import url('https://fonts.googleapis.com/css2?family=Geist+Sans:wght@400;500;600;700&display=swap');\n" +
         '      body { \n' +
-        "        font-family: 'Times New Roman', Times, serif; /* Default for print */\n" +
-        '        margin: 0; /* Remove default margin */\n' +
-        '        width: 210mm; /* A4 width */\n' +
-        '        height: 297mm; /* A4 height */\n' +
+        "        font-family: 'Times New Roman', Times, serif; \n" +
+        '        margin: 0; \n' +
+        '        width: 210mm; \n' +
+        '        height: 297mm; \n' +
         '        box-sizing: border-box;\n' +
         '      }\n' +
-        '      /* Include base editor styles for print from globals.css or define them here */\n' +
         '      .editor-content h1 { font-size: 24pt; font-weight: bold; margin-top: 12pt; margin-bottom: 12pt; }\n' +
-        '      .editor-content h2 { font-size: 18pt; font-weight: semibold; margin-top: 10pt; margin-bottom: 10pt; }\n' +
-        '      .editor-content h3 { font-size: 14pt; font-weight: semibold; margin-top: 8pt; margin-bottom: 8pt; }\n' +
+        '      .editor-content h2 { font-size: 18pt; font-weight: 600; margin-top: 10pt; margin-bottom: 10pt; }\n' + // semibold is 600
+        '      .editor-content h3 { font-size: 14pt; font-weight: 600; margin-top: 8pt; margin-bottom: 8pt; }\n' +
         '      .editor-content p { font-size: 11pt; margin-top: 6pt; margin-bottom: 6pt; line-height: normal; }\n' +
         '      .editor-content ul, .editor-content ol { margin-top: 6pt; margin-bottom: 6pt; padding-left: 20pt; font-size: 11pt; }\n' +
         '      .editor-content li { margin-bottom: 3pt; }\n' +
@@ -100,12 +96,11 @@ export default function EditorPage() {
         '      .editor-content table { border-collapse: collapse; width: 100%; margin: 6pt 0; }\n' +
         '      .editor-content th, .editor-content td { border: 1px solid #cccccc; padding: 5px; text-align: left; font-size: 11pt; }\n' +
         '      .editor-content th { font-weight: bold; background-color: #f0f0f0; }\n' +
-        '      /* Ensure the content itself uses the .editor-content class for styling */\n' +
         '    </style>\n' +
         '  </head>\n' +
         '  <body>\n' +
         '    <div class="editor-content" style="padding: 1in; width: calc(210mm - 2in); height: calc(297mm - 2in); box-sizing: border-box;">\n' +
-        resumeContent + // Use the state variable for content
+        resumeContent +
         '\n    </div>\n' +
         '  </body>\n' +
         '</html>';
@@ -150,20 +145,15 @@ export default function EditorPage() {
     return (
       <div className="space-y-6">
         <div className="flex justify-between items-center">
-          <Skeleton className="h-10 w-40" />
+          <Skeleton className="h-10 w-32" /> {/* Back button */}
+          <Skeleton className="h-10 w-40" /> {/* Title */}
           <div className="flex gap-2">
-            <Skeleton className="h-10 w-24" />
-            <Skeleton className="h-10 w-24" />
+            <Skeleton className="h-10 w-28" /> {/* AI Optimize Button */}
+            <Skeleton className="h-10 w-10" /> {/* Three-dot Menu */}
           </div>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="md:col-span-2">
-            <Skeleton className="h-[calc(100vh-200px)] w-full" />
-          </div>
-          <div>
-            <Skeleton className="h-[400px] w-full" />
-          </div>
-        </div>
+        <Skeleton className="h-10 w-full" /> {/* Toolbar skeleton */}
+        <Skeleton className="h-[calc(100vh-280px)] w-full" /> {/* Editor area skeleton */}
       </div>
     );
   }
@@ -178,31 +168,41 @@ export default function EditorPage() {
           Editing: {template.name}
         </h1>
         <div className="flex gap-2">
-          <Button onClick={handleDownloadPdf} className="bg-accent hover:bg-accent/90 text-accent-foreground">
-            <Download className="mr-2 h-4 w-4" /> Download PDF
+          <Button onClick={() => setIsAiOptimizerOpen(true)} variant="outline" className="bg-accent hover:bg-accent/90 text-accent-foreground">
+            <Wand2 className="mr-2 h-4 w-4" /> AI Optimize
           </Button>
-          <Button onClick={handleShare} variant="outline">
-            <Share2 className="mr-2 h-4 w-4" /> Share
-          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="icon">
+                <MoreVertical className="h-4 w-4" />
+                <span className="sr-only">More options</span>
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={handleDownloadPdf}>
+                <Download className="mr-2 h-4 w-4" />
+                Download PDF
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={handleShare}>
+                <Share2 className="mr-2 h-4 w-4" />
+                Share
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
-        <div className="lg:col-span-2 space-y-4">
-           <EditorToolbar editorRef={editorRef} onContentChange={syncEditorContentFromDOM} />
-          <ResumeEditor
-            ref={editorRef}
-            initialContent={resumeContent}
-            onContentChange={handleContentChange}
-          />
-        </div>
-        <div className="lg:col-span-1 space-y-6">
-          <AiOptimizer 
-            currentResumeHtml={resumeContent}
-            onOptimizedResume={handleOptimizedResume}
-          />
-        </div>
-      </div>
+      <DedicatedEditorView
+        currentContent={resumeContent}
+        onContentChange={handleContentChange}
+      />
+      
+      <AiOptimizerDialog
+        currentResumeHtml={resumeContent}
+        onOptimizedResume={handleOptimizedResume}
+        isOpen={isAiOptimizerOpen}
+        onOpenChange={setIsAiOptimizerOpen}
+      />
     </div>
   );
 }

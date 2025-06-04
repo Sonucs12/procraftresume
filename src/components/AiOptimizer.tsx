@@ -1,8 +1,7 @@
 
 'use client';
 
-import type { FC } from 'react';
-import { useState } from 'react';
+import React, { FC, useState } from 'react'; // Added React import here
 import { optimizeResume, type OptimizeResumeInput, type OptimizeResumeOutput } from '@/ai/flows/optimize-resume';
 import { Button } from '@/components/ui/button';
 import {

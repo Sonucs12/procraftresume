@@ -6,7 +6,7 @@ import React, { useEffect, useState, useCallback } from 'react';
 import type { ResumeTemplate } from '@/types';
 import { resumeTemplates } from '@/data/templates';
 import DedicatedEditorView from '@/components/editor/DedicatedEditorView';
-import AiOptimizerDialog from '@/components/AiOptimizer'; // Renamed import
+import AiOptimizerDialog from '@/components/AiOptimizer';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -14,9 +14,11 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Download, ArrowLeft, Share2, MoreVertical, Wand2 } from 'lucide-react';
+import { Download, Share2, MoreVertical, Wand2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+
 
 export default function EditorPage() {
   const router = useRouter();
@@ -34,16 +36,14 @@ export default function EditorPage() {
     const foundTemplate = resumeTemplates.find(t => t.id === templateId);
     if (foundTemplate) {
       setTemplate(foundTemplate);
-      // Initialize resumeContent only if it's currently empty or significantly different
-      // This helps preserve user edits if they navigate away and back (though full persistence isn't implemented)
-      if (!resumeContent || resumeContent.length < 50) { // Arbitrary threshold to check if it's "empty"
+      if (!resumeContent || resumeContent.length < 50) { 
           setResumeContent(foundTemplate.initialContent);
       }
     } else {
       toast({ title: "Template not found", description: "Redirecting to templates page.", variant: "destructive" });
       router.push('/templates');
     }
-  }, [templateId, router, toast, resumeContent]); // Added resumeContent to deps to re-evaluate if needed
+  }, [templateId, router, toast, resumeContent]); 
 
   const handleContentChange = useCallback((newContent: string) => {
     setResumeContent(newContent);
@@ -51,7 +51,6 @@ export default function EditorPage() {
   
   const handleOptimizedResume = useCallback((optimizedHtml: string) => {
     setResumeContent(optimizedHtml);
-    // The DedicatedEditorView will update its internal editor via its `currentContent` prop change
   }, []);
 
   const handleDownloadPdf = () => {
@@ -85,7 +84,7 @@ export default function EditorPage() {
         '        box-sizing: border-box;\n' +
         '      }\n' +
         '      .editor-content h1 { font-size: 24pt; font-weight: bold; margin-top: 12pt; margin-bottom: 12pt; }\n' +
-        '      .editor-content h2 { font-size: 18pt; font-weight: 600; margin-top: 10pt; margin-bottom: 10pt; }\n' + // semibold is 600
+        '      .editor-content h2 { font-size: 18pt; font-weight: 600; margin-top: 10pt; margin-bottom: 10pt; }\n' +
         '      .editor-content h3 { font-size: 14pt; font-weight: 600; margin-top: 8pt; margin-bottom: 8pt; }\n' +
         '      .editor-content p { font-size: 11pt; margin-top: 6pt; margin-bottom: 6pt; line-height: normal; }\n' +
         '      .editor-content ul, .editor-content ol { margin-top: 6pt; margin-bottom: 6pt; padding-left: 20pt; font-size: 11pt; }\n' +
@@ -145,11 +144,11 @@ export default function EditorPage() {
     return (
       <div className="space-y-6">
         <div className="flex justify-between items-center">
-          <Skeleton className="h-10 w-32" /> {/* Back button */}
+          {/* Removed Back Button Skeleton */}
           <Skeleton className="h-10 w-40" /> {/* Title */}
           <div className="flex gap-2">
-            <Skeleton className="h-10 w-28" /> {/* AI Optimize Button */}
-            <Skeleton className="h-10 w-10" /> {/* Three-dot Menu */}
+            <Skeleton className="h-10 w-10" /> {/* AI Optimize Button Skeleton */}
+            <Skeleton className="h-10 w-10" /> {/* Three-dot Menu Skeleton */}
           </div>
         </div>
         <Skeleton className="h-10 w-full" /> {/* Toolbar skeleton */}
@@ -159,50 +158,62 @@ export default function EditorPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap justify-between items-center gap-4">
-        <Button variant="outline" onClick={() => router.push('/templates')}>
-          <ArrowLeft className="mr-2 h-4 w-4" /> Back to Templates
-        </Button>
-        <h1 className="text-2xl font-semibold text-primary flex-grow text-center md:text-left order-first md:order-none w-full md:w-auto mb-4 md:mb-0">
-          Editing: {template.name}
-        </h1>
-        <div className="flex gap-2">
-          <Button onClick={() => setIsAiOptimizerOpen(true)} variant="outline" className="bg-accent hover:bg-accent/90 text-accent-foreground">
-            <Wand2 className="mr-2 h-4 w-4" /> AI Optimize
-          </Button>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="icon">
-                <MoreVertical className="h-4 w-4" />
-                <span className="sr-only">More options</span>
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={handleDownloadPdf}>
-                <Download className="mr-2 h-4 w-4" />
-                Download PDF
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={handleShare}>
-                <Share2 className="mr-2 h-4 w-4" />
-                Share
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+    <TooltipProvider>
+      <div className="space-y-6">
+        <div className="flex flex-wrap justify-between items-center gap-4">
+          {/* Back button removed */}
+          <h1 className="text-2xl font-semibold text-primary flex-grow text-center md:text-left order-first md:order-none w-full md:w-auto mb-4 md:mb-0">
+            Editing: {template.name}
+          </h1>
+          <div className="flex gap-2">
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button 
+                  onClick={() => setIsAiOptimizerOpen(true)} 
+                  variant="outline" 
+                  size="icon" 
+                  className="bg-accent hover:bg-accent/90 text-accent-foreground"
+                  aria-label="AI Optimize"
+                >
+                  <Wand2 />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>
+                <p>AI Optimize</p>
+              </TooltipContent>
+            </Tooltip>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" size="icon" aria-label="More options">
+                  <MoreVertical />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onClick={handleDownloadPdf}>
+                  <Download className="mr-2 h-4 w-4" />
+                  Download PDF
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={handleShare}>
+                  <Share2 className="mr-2 h-4 w-4" />
+                  Share
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
         </div>
-      </div>
 
-      <DedicatedEditorView
-        currentContent={resumeContent}
-        onContentChange={handleContentChange}
-      />
-      
-      <AiOptimizerDialog
-        currentResumeHtml={resumeContent}
-        onOptimizedResume={handleOptimizedResume}
-        isOpen={isAiOptimizerOpen}
-        onOpenChange={setIsAiOptimizerOpen}
-      />
-    </div>
+        <DedicatedEditorView
+          currentContent={resumeContent}
+          onContentChange={handleContentChange}
+        />
+        
+        <AiOptimizerDialog
+          currentResumeHtml={resumeContent}
+          onOptimizedResume={handleOptimizedResume}
+          isOpen={isAiOptimizerOpen}
+          onOpenChange={setIsAiOptimizerOpen}
+        />
+      </div>
+    </TooltipProvider>
   );
 }

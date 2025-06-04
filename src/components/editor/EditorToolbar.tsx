@@ -3,7 +3,7 @@
 
 import type { FC, RefObject } from 'react';
 import {
-  Bold, Italic, Underline, List, ListOrdered, Table, Undo, Redo, Image as ImageIcon, AlignLeft, AlignCenter, AlignRight
+  Bold, Italic, Underline, List, ListOrdered, Table, Undo, Redo, Image as ImageIcon, AlignLeft, AlignCenter, AlignRight, Palette
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -40,6 +40,7 @@ const fontSizes = [
 
 const EditorToolbar: FC<EditorToolbarProps> = ({ editorRef, onContentChange }) => {
   const imageInputRef = React.useRef<HTMLInputElement>(null);
+  const colorInputRef = React.useRef<HTMLInputElement>(null);
 
   const execCmd = (command: string, value?: string) => {
     if (editorRef.current) {
@@ -87,6 +88,14 @@ const EditorToolbar: FC<EditorToolbarProps> = ({ editorRef, onContentChange }) =
 
   const triggerImageUpload = () => {
     imageInputRef.current?.click();
+  };
+
+  const triggerColorPicker = () => {
+    colorInputRef.current?.click();
+  };
+
+  const handleColorChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    execCmd('foreColor', event.target.value);
   };
   
   return (
@@ -164,6 +173,23 @@ const EditorToolbar: FC<EditorToolbarProps> = ({ editorRef, onContentChange }) =
           <TooltipContent><p>Underline (Ctrl+U)</p></TooltipContent>
         </Tooltip>
 
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button variant="outline" size="icon" onClick={triggerColorPicker} aria-label="Text Color">
+              <Palette />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent><p>Text Color</p></TooltipContent>
+        </Tooltip>
+        <input
+          type="color"
+          ref={colorInputRef}
+          onChange={handleColorChange}
+          style={{ display: 'none' }}
+          aria-label="Text color picker"
+        />
+
+
         <Separator orientation="vertical" className="h-8 mx-1" />
 
         <Tooltip>
@@ -208,6 +234,7 @@ const EditorToolbar: FC<EditorToolbarProps> = ({ editorRef, onContentChange }) =
           onChange={handleImageUpload}
           accept="image/*"
           style={{ display: 'none' }}
+          aria-label="Image upload"
         />
 
         <Separator orientation="vertical" className="h-8 mx-1" />

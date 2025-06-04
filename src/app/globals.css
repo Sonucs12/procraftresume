@@ -58,7 +58,8 @@ body {
     /* A4 Page Dimensions (approx for 96 DPI) */
     --a4-width-px: 794px;
     --a4-height-px: 1123px;
-    --a4-padding-px: 38px; /* Approx 1 inch margins (96px / 2.5 = 38.4) */
+    --a4-padding-desktop-px: 38px; /* Approx 1 inch margins for desktop */
+    --a4-padding-mobile-px: 16px; /* Reduced padding for mobile */
   }
 
   .dark {
@@ -130,15 +131,13 @@ body {
 
   /* A4 Page Styling for the editor itself */
   .a4-page-container {
-    @apply bg-white shadow-lg mx-auto;
-    width: var(--a4-width-px);
-    /* min-height to allow content to grow, but actual page visual is fixed */
-    /* max-height with overflow will make the page itself scrollable */
-    /* For a single page visual, we make the content inside scrollable. */
+    @apply bg-white shadow-lg mx-auto w-full md:w-[var(--a4-width-px)];
+    max-width: 100%; /* Ensure it doesn't overflow parent on small screens before md breakpoint */
   }
+
   .editor-content.a4-content {
-     @apply p-[var(--a4-padding-px)]; /* Margins */
-     min-height: calc(var(--a4-height-px) - 2 * var(--a4-padding-px)); /* Inner height for one page */
+     @apply p-[var(--a4-padding-mobile-px)] md:p-[var(--a4-padding-desktop-px)]; /* Responsive padding */
+     min-height: calc(var(--a4-height-px) - 2 * var(--a4-padding-desktop-px)); /* Keep min-height based on desktop padding for consistent scroll trigger */
      /* If content exceeds A4 height, it will scroll within this div */
      /* This is handled by ResumeEditor's overflow-auto */
   }

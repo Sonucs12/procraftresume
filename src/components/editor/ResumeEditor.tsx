@@ -37,18 +37,20 @@ const ResumeEditor = React.forwardRef<HTMLDivElement, ResumeEditorProps>(
 
 
     return (
-      <div className="a4-page-container bg-white shadow-lg mx-auto my-4"> {/* A4 page container */}
+      <div className="a4-page-container my-4"> {/* A4 page container - styling primarily from globals.css now */}
         <div
           ref={editorRef}
           contentEditable
           suppressContentEditableWarning
           className={cn(
-            "editor-content a4-content", // Added a4-content for specific padding
-            "h-full overflow-auto focus:outline-none focus:ring-2 focus:ring-ring",
+            "editor-content a4-content", 
+            "h-full overflow-auto focus:outline-none focus:ring-2 focus:ring-ring", // h-full ensures it tries to fill parent
             className
           )}
           onInput={handleInput}
-          style={{ minHeight: 'calc(var(--a4-height-px) - 2 * var(--a4-padding-px))' }} // Ensure it attempts to fill A4 height before scrolling
+           // minHeight style is now primarily handled by a4-content in globals.css
+           // but we can keep a fallback here if needed, or adjust the CSS variable application
+           style={{ minHeight: 'calc(var(--a4-height-px) - 2 * var(--a4-padding-desktop-px))' }}
         />
       </div>
     );

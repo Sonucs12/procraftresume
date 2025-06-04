@@ -1,10 +1,12 @@
+
 'use client';
 
 import { useParams, useRouter } from 'next/navigation';
-import { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import type { ResumeTemplate } from '@/types';
 import { resumeTemplates } from '@/data/templates';
 import ResumeEditor from '@/components/editor/ResumeEditor';
+import EditorToolbar from '@/components/editor/EditorToolbar';
 import AiOptimizer from '@/components/AiOptimizer';
 import { Button } from '@/components/ui/button';
 import { Download, ArrowLeft, Share2 } from 'lucide-react';
@@ -19,7 +21,8 @@ export default function EditorPage() {
 
   const [template, setTemplate] = useState<ResumeTemplate | null>(null);
   const [resumeContent, setResumeContent] = useState<string>('');
-  const [isMounted, setIsMounted] = useState(false); // To prevent hydration errors with editor
+  const [isMounted, setIsMounted] = useState(false);
+  const editorRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setIsMounted(true);
@@ -28,7 +31,6 @@ export default function EditorPage() {
       setTemplate(foundTemplate);
       setResumeContent(foundTemplate.initialContent);
     } else {
-      // Handle template not found, e.g., redirect or show error
       toast({ title: "Template not found", description: "Redirecting to templates page.", variant: "destructive" });
       router.push('/templates');
     }
@@ -39,62 +41,88 @@ export default function EditorPage() {
   }, []);
   
   const handleOptimizedResume = useCallback((optimizedHtml: string) => {
-    setResumeContent(optimizedHtml); // This will update ResumeEditor via its initialContent prop
+    setResumeContent(optimizedHtml);
+    if (editorRef.current) {
+      editorRef.current.innerHTML = optimizedHtml; // Directly update editor if needed
+    }
   }, []);
+
+  const syncEditorContentFromDOM = useCallback(() => {
+    if (editorRef.current) {
+      const currentDOMContent = editorRef.current.innerHTML;
+      if (resumeContent !== currentDOMContent) {
+        setResumeContent(currentDOMContent);
+      }
+    }
+  }, [resumeContent]);
+
 
   const handleDownloadPdf = () => {
     toast({
       title: 'PDF Download Initiated',
       description: 'Your resume is being prepared for download.',
     });
-    // This is a simplified version. For true HD PDF like MS Word,
-    // a more robust solution (e.g., react-pdf, Puppeteer on server) would be needed.
-    // window.print() allows users to "Save as PDF" which preserves layout reasonably well.
     
-    // Create a temporary printable iframe
     const printableIframe = document.createElement('iframe');
     printableIframe.style.position = 'fixed';
-    printableIframe.style.width = '0';
-    printableIframe.style.height = '0';
+    printableIframe.style.visibility = 'hidden';
+    printableIframe.style.width = '210mm'; 
+    printableIframe.style.height = '297mm';
     printableIframe.style.border = 'none';
     document.body.appendChild(printableIframe);
 
     const iframeDoc = printableIframe.contentWindow?.document;
-    if (iframeDoc) {
+    if (iframeDoc) { // Removed editorRef.current check here, will use resumeContent
       iframeDoc.open();
-      iframeDoc.write(`
-        <html>
-          <head>
-            <title>ProCraft Resume</title>
-            <style>
-              body { font-family: var(--font-geist-sans), Arial, sans-serif; margin: 20px; }
-              /* Basic styling for contentEditable elements from globals.css, refined */
-              h1 { font-size: 2em; font-weight: bold; margin-top: 0.67em; margin-bottom: 0.67em; }
-              h2 { font-size: 1.5em; font-weight: bold; margin-top: 0.83em; margin-bottom: 0.83em; }
-              h3 { font-size: 1.17em; font-weight: bold; margin-top: 1em; margin-bottom: 1em; }
-              p { margin-top: 1em; margin-bottom: 1em; line-height: 1.6; }
-              ul, ol { margin-top: 1em; margin-bottom: 1em; padding-left: 40px; }
-              li { margin-bottom: 0.5em; }
-              hr { border: none; border-top: 1px solid #ccc; margin: 1em 0; }
-              strong { font-weight: bold; }
-              em { font-style: italic; }
-              /* Add more styles as needed to match editor-content */
-            </style>
-          </head>
-          <body>
-            ${resumeContent}
-          </body>
-        </html>
-      `);
+      const htmlStringToWrite =
+        '<html>\n' +
+        '  <head>\n' +
+        '    <title>ProCraft Resume</title>\n' +
+        '    <style>\n' +
+        "      @import url('https://fonts.googleapis.com/css2?family=Geist+Sans:wght@400;500;600;700&display=swap');\n" +
+        '      body { \n' +
+        "        font-family: 'Times New Roman', Times, serif; /* Default for print */\n" +
+        '        margin: 0; /* Remove default margin */\n' +
+        '        width: 210mm; /* A4 width */\n' +
+        '        height: 297mm; /* A4 height */\n' +
+        '        box-sizing: border-box;\n' +
+        '      }\n' +
+        '      /* Include base editor styles for print from globals.css or define them here */\n' +
+        '      .editor-content h1 { font-size: 24pt; font-weight: bold; margin-top: 12pt; margin-bottom: 12pt; }\n' +
+        '      .editor-content h2 { font-size: 18pt; font-weight: semibold; margin-top: 10pt; margin-bottom: 10pt; }\n' +
+        '      .editor-content h3 { font-size: 14pt; font-weight: semibold; margin-top: 8pt; margin-bottom: 8pt; }\n' +
+        '      .editor-content p { font-size: 11pt; margin-top: 6pt; margin-bottom: 6pt; line-height: normal; }\n' +
+        '      .editor-content ul, .editor-content ol { margin-top: 6pt; margin-bottom: 6pt; padding-left: 20pt; font-size: 11pt; }\n' +
+        '      .editor-content li { margin-bottom: 3pt; }\n' +
+        '      .editor-content hr { border: none; border-top: 1px solid #ccc; margin: 1em 0; }\n' +
+        '      .editor-content strong { font-weight: bold; }\n' +
+        '      .editor-content em { font-style: italic; }\n' +
+        '      .editor-content table { border-collapse: collapse; width: 100%; margin: 6pt 0; }\n' +
+        '      .editor-content th, .editor-content td { border: 1px solid #cccccc; padding: 5px; text-align: left; font-size: 11pt; }\n' +
+        '      .editor-content th { font-weight: bold; background-color: #f0f0f0; }\n' +
+        '      /* Ensure the content itself uses the .editor-content class for styling */\n' +
+        '    </style>\n' +
+        '  </head>\n' +
+        '  <body>\n' +
+        '    <div class="editor-content" style="padding: 1in; width: calc(210mm - 2in); height: calc(297mm - 2in); box-sizing: border-box;">\n' +
+        resumeContent + // Use the state variable for content
+        '\n    </div>\n' +
+        '  </body>\n' +
+        '</html>';
+      iframeDoc.write(htmlStringToWrite);
       iframeDoc.close();
       
       printableIframe.contentWindow?.focus();
-      printableIframe.contentWindow?.print();
+      setTimeout(() => {
+        printableIframe.contentWindow?.print();
+        setTimeout(() => {
+          document.body.removeChild(printableIframe);
+        }, 2000); 
+      }, 500); 
+    } else {
+      toast({ title: "Error", description: "Could not prepare content for printing.", variant: "destructive"});
+      if(printableIframe) document.body.removeChild(printableIframe);
     }
-    // Clean up the iframe after printing
-    setTimeout(() => {
-      document.body.removeChild(printableIframe);
-    }, 1000); // Delay to ensure print dialog is handled
   };
 
   const handleShare = async () => {
@@ -103,14 +131,13 @@ export default function EditorPage() {
         await navigator.share({
           title: 'My ProCraft Resume',
           text: 'Check out my resume created with ProCraft Resume!',
-          url: window.location.href, // Shares the current editor URL
+          url: window.location.href,
         });
         toast({ title: 'Shared successfully!' });
       } catch (error) {
         toast({ title: 'Sharing failed', description: (error as Error).message, variant: 'destructive' });
       }
     } else {
-      // Fallback for browsers that don't support Web Share API
       navigator.clipboard.writeText(window.location.href).then(() => {
         toast({ title: 'Link Copied!', description: 'Editor link copied to clipboard.' });
       }).catch(() => {
@@ -161,8 +188,10 @@ export default function EditorPage() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
-        <div className="lg:col-span-2">
+        <div className="lg:col-span-2 space-y-4">
+           <EditorToolbar editorRef={editorRef} onContentChange={syncEditorContentFromDOM} />
           <ResumeEditor
+            ref={editorRef}
             initialContent={resumeContent}
             onContentChange={handleContentChange}
           />
@@ -172,11 +201,6 @@ export default function EditorPage() {
             currentResumeHtml={resumeContent}
             onOptimizedResume={handleOptimizedResume}
           />
-          {/* Placeholder for Toolbar or other controls */}
-          {/* <Card>
-            <CardHeader><CardTitle>Tools</CardTitle></CardHeader>
-            <CardContent><p>Formatting tools coming soon!</p></CardContent>
-          </Card> */}
         </div>
       </div>
     </div>

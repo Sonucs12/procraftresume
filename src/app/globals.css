@@ -1,3 +1,4 @@
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -53,6 +54,11 @@ body {
     --sidebar-accent-foreground: 240 5.9% 10%;
     --sidebar-border: 220 13% 91%;
     --sidebar-ring: 217.2 91.2% 59.8%;
+
+    /* A4 Page Dimensions (approx for 96 DPI) */
+    --a4-width-px: 794px;
+    --a4-height-px: 1123px;
+    --a4-padding-px: 38px; /* Approx 1 inch margins (96px / 2.5 = 38.4) */
   }
 
   .dark {
@@ -103,16 +109,37 @@ body {
   body {
     @apply bg-background text-foreground;
   }
-  /* Basic styling for contentEditable elements */
-  .editor-content h1 { @apply text-3xl font-bold my-4; }
-  .editor-content h2 { @apply text-2xl font-semibold my-3; }
-  .editor-content h3 { @apply text-xl font-semibold my-2; }
-  .editor-content p { @apply my-2 leading-relaxed; }
-  .editor-content ul { @apply list-disc list-inside my-2 pl-4; }
-  .editor-content ol { @apply list-decimal list-inside my-2 pl-4; }
-  .editor-content li { @apply my-1; }
+  /* MS Word-like styling for contentEditable elements */
+  .editor-content {
+    font-family: 'Times New Roman', Times, serif; /* Classic default */
+  }
+  .editor-content h1 { @apply text-[24pt] font-bold my-[12pt]; } /* Approx 2x body */
+  .editor-content h2 { @apply text-[18pt] font-semibold my-[10pt]; } /* Approx 1.5x body */
+  .editor-content h3 { @apply text-[14pt] font-semibold my-[8pt]; } /* Approx 1.2x body */
+  .editor-content p { @apply text-[11pt] my-[6pt] leading-normal; }
+  .editor-content ul { @apply list-disc list-inside my-[6pt] pl-[20pt] text-[11pt]; }
+  .editor-content ol { @apply list-decimal list-inside my-[6pt] pl-[20pt] text-[11pt]; }
+  .editor-content li { @apply my-[3pt]; }
   .editor-content a { @apply text-primary hover:underline; }
-  .editor-content blockquote { @apply border-l-4 border-muted pl-4 italic my-2; }
-  .editor-content pre { @apply bg-secondary p-2 rounded-md overflow-x-auto my-2; }
-  .editor-content code { @apply bg-secondary px-1 rounded text-sm; }
+  .editor-content blockquote { @apply border-l-4 border-muted pl-4 italic my-[6pt]; }
+  .editor-content pre { @apply bg-secondary p-2 rounded-md overflow-x-auto my-[6pt] text-[10pt]; }
+  .editor-content code { @apply bg-secondary px-1 rounded text-[10pt]; }
+  .editor-content table { @apply border-collapse w-full my-[6pt]; }
+  .editor-content th, .editor-content td { @apply border border-neutral-400 p-2 text-[11pt]; }
+  .editor-content th { @apply font-semibold bg-muted/50; }
+
+  /* A4 Page Styling for the editor itself */
+  .a4-page-container {
+    @apply bg-white shadow-lg mx-auto;
+    width: var(--a4-width-px);
+    /* min-height to allow content to grow, but actual page visual is fixed */
+    /* max-height with overflow will make the page itself scrollable */
+    /* For a single page visual, we make the content inside scrollable. */
+  }
+  .editor-content.a4-content {
+     @apply p-[var(--a4-padding-px)]; /* Margins */
+     min-height: calc(var(--a4-height-px) - 2 * var(--a4-padding-px)); /* Inner height for one page */
+     /* If content exceeds A4 height, it will scroll within this div */
+     /* This is handled by ResumeEditor's overflow-auto */
+  }
 }

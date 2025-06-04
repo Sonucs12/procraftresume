@@ -11,7 +11,7 @@ import {
 } from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import React from 'react'; // Ensure React is imported for JSX and hidden input ref
+import React from 'react';
 
 interface EditorToolbarProps {
   editorRef: RefObject<HTMLDivElement>;
@@ -75,13 +75,11 @@ const EditorToolbar: FC<EditorToolbarProps> = ({ editorRef, onContentChange }) =
       const reader = new FileReader();
       reader.onload = (e) => {
         const dataUrl = e.target?.result as string;
-        // Wrap image in a <p> tag to help with alignment commands
-        // Add some default styles for sizing and initial float
         const imgHtml = `<p><img src="${dataUrl}" alt="uploaded image" style="max-width: 150px; max-height: 150px; margin: 5px; float: left;" /></p><p><br></p>`;
         execCmd('insertHTML', imgHtml);
       };
       reader.readAsDataURL(file);
-      if (imageInputRef.current) { // Reset file input
+      if (imageInputRef.current) { 
         imageInputRef.current.value = "";
       }
     }
@@ -91,60 +89,6 @@ const EditorToolbar: FC<EditorToolbarProps> = ({ editorRef, onContentChange }) =
     imageInputRef.current?.click();
   };
   
-  const alignImage = (alignment: 'left' | 'center' | 'right') => {
-    if (!editorRef.current) return;
-    editorRef.current.focus();
-    const selection = window.getSelection();
-    if (!selection || selection.rangeCount === 0) return;
-
-    const range = selection.getRangeAt(0);
-    let selectedNode = range.commonAncestorContainer;
-
-    if (selectedNode.nodeType === Node.TEXT_NODE) {
-      selectedNode = selectedNode.parentNode!;
-    }
-    
-    let imageElement: HTMLImageElement | null = null;
-
-    if (selectedNode instanceof HTMLImageElement) {
-      imageElement = selectedNode;
-    } else if (selectedNode instanceof HTMLElement && selectedNode.tagName === 'P') {
-       // If a paragraph containing an image is selected, try to find the image
-      imageElement = selectedNode.querySelector('img');
-    } else if (range.startContainer === range.endContainer && range.startContainer.childNodes[range.startOffset] instanceof HTMLImageElement) {
-        imageElement = range.startContainer.childNodes[range.startOffset] as HTMLImageElement;
-    }
-    
-
-    if (imageElement) {
-      // Clear existing float/block styles
-      imageElement.style.float = '';
-      imageElement.style.display = '';
-      imageElement.style.marginLeft = '';
-      imageElement.style.marginRight = '';
-      imageElement.style.margin = '5px'; // Default margin
-
-      if (alignment === 'left') {
-        imageElement.style.float = 'left';
-        imageElement.style.marginRight = '10px'; // Add some space to the right
-      } else if (alignment === 'right') {
-        imageElement.style.float = 'right';
-        imageElement.style.marginLeft = '10px'; // Add some space to the left
-      } else if (alignment === 'center') {
-        imageElement.style.display = 'block';
-        imageElement.style.marginLeft = 'auto';
-        imageElement.style.marginRight = 'auto';
-      }
-      onContentChange();
-    } else {
-        // Fallback to execCommand if no image directly selected, might work on parent block
-        if (alignment === 'left') execCmd('justifyLeft');
-        else if (alignment === 'center') execCmd('justifyCenter');
-        else if (alignment === 'right') execCmd('justifyRight');
-    }
-  };
-
-
   return (
     <TooltipProvider>
       <div className="flex flex-wrap items-center gap-1 p-2 border-b bg-card sticky top-0 z-10">
@@ -270,27 +214,27 @@ const EditorToolbar: FC<EditorToolbarProps> = ({ editorRef, onContentChange }) =
 
         <Tooltip>
           <TooltipTrigger asChild>
-            <Button variant="outline" size="icon" onClick={() => alignImage('left')} aria-label="Align Left">
+            <Button variant="outline" size="icon" onClick={() => execCmd('justifyLeft')} aria-label="Align Text Left">
               <AlignLeft />
             </Button>
           </TooltipTrigger>
-          <TooltipContent><p>Align Left</p></TooltipContent>
+          <TooltipContent><p>Align Text Left</p></TooltipContent>
         </Tooltip>
         <Tooltip>
           <TooltipTrigger asChild>
-            <Button variant="outline" size="icon" onClick={() => alignImage('center')} aria-label="Align Center">
+            <Button variant="outline" size="icon" onClick={() => execCmd('justifyCenter')} aria-label="Align Text Center">
               <AlignCenter />
             </Button>
           </TooltipTrigger>
-          <TooltipContent><p>Align Center</p></TooltipContent>
+          <TooltipContent><p>Align Text Center</p></TooltipContent>
         </Tooltip>
         <Tooltip>
           <TooltipTrigger asChild>
-            <Button variant="outline" size="icon" onClick={() => alignImage('right')} aria-label="Align Right">
+            <Button variant="outline" size="icon" onClick={() => execCmd('justifyRight')} aria-label="Align Text Right">
               <AlignRight />
             </Button>
           </TooltipTrigger>
-          <TooltipContent><p>Align Right</p></TooltipContent>
+          <TooltipContent><p>Align Text Right</p></TooltipContent>
         </Tooltip>
 
       </div>

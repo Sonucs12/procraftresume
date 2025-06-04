@@ -3,7 +3,7 @@
 
 import type { FC, RefObject } from 'react';
 import {
-  Bold, Italic, Underline, List, ListOrdered, Table, Undo, Redo, Image as ImageIcon, AlignLeft, AlignCenter, AlignRight, Palette
+  Bold, Italic, Underline, List, ListOrdered, Table, Undo, Redo, Image as ImageIcon, AlignLeft, AlignCenter, AlignRight, Palette, Link as LinkIcon, Link2Off
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -51,7 +51,7 @@ const colorPalette = [
   { name: 'Purple', value: '#800080' },
   { name: 'Brown', value: '#A52A2A' },
   { name: 'Gray', value: '#808080' },
-  { name: 'Dark Blue', value: '#00008B' }, // Added
+  { name: 'Dark Blue', value: '#00008B' },
 ];
 
 
@@ -60,10 +60,21 @@ const EditorToolbar: FC<EditorToolbarProps> = ({ editorRef, onContentChange }) =
 
   const execCmd = (command: string, value?: string) => {
     if (editorRef.current) {
-      editorRef.current.focus(); // Ensure editor has focus before executing command
+      editorRef.current.focus();
       document.execCommand(command, false, value);
-      onContentChange(); // Sync content after command
+      onContentChange();
     }
+  };
+
+  const createLink = () => {
+    const url = window.prompt('Enter the URL:');
+    if (url) {
+      execCmd('createLink', url);
+    }
+  };
+
+  const unlink = () => {
+    execCmd('unlink');
   };
 
   const insertTable = () => {
@@ -81,7 +92,7 @@ const EditorToolbar: FC<EditorToolbarProps> = ({ editorRef, onContentChange }) =
           </tr>
         </tbody>
       </table>
-      <p><br></p> {/* Add a paragraph break after table for easier editing */}
+      <p><br></p>
     `;
     execCmd('insertHTML', html);
   };
@@ -92,13 +103,10 @@ const EditorToolbar: FC<EditorToolbarProps> = ({ editorRef, onContentChange }) =
       const reader = new FileReader();
       reader.onload = (e) => {
         const dataUrl = e.target?.result as string;
-        // Insert image wrapped in a paragraph, with default styling
-        // Add a paragraph with a line break after the image for easier continuation of typing
         const imgHtml = `<p><img src="${dataUrl}" alt="uploaded image" style="max-width: 150px; max-height: 150px; margin: 5px; float: left;" /></p><p><br></p>`;
         execCmd('insertHTML', imgHtml);
       };
       reader.readAsDataURL(file);
-      // Reset file input value to allow uploading the same file again
       if (imageInputRef.current) {
         imageInputRef.current.value = "";
       }
@@ -190,7 +198,6 @@ const EditorToolbar: FC<EditorToolbarProps> = ({ editorRef, onContentChange }) =
 
         <Popover>
           <PopoverTrigger asChild>
-            {/* Tooltip removed from here to avoid potential conflict with Popover trigger */}
             <Button variant="outline" size="icon" aria-label="Text Color">
               <Palette />
             </Button>
@@ -235,6 +242,23 @@ const EditorToolbar: FC<EditorToolbarProps> = ({ editorRef, onContentChange }) =
           </TooltipTrigger>
           <TooltipContent><p>Numbered List</p></TooltipContent>
         </Tooltip>
+        
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button variant="outline" size="icon" onClick={createLink} aria-label="Create Link">
+              <LinkIcon />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent><p>Create Link</p></TooltipContent>
+        </Tooltip>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button variant="outline" size="icon" onClick={unlink} aria-label="Remove Link">
+              <Link2Off />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent><p>Remove Link</p></TooltipContent>
+        </Tooltip>
 
         <Separator orientation="vertical" className="h-8 mx-1" />
 
@@ -261,7 +285,7 @@ const EditorToolbar: FC<EditorToolbarProps> = ({ editorRef, onContentChange }) =
           onChange={handleImageUpload}
           accept="image/*"
           style={{ display: 'none' }}
-          aria-hidden="true" // Hide from assistive technologies as it's triggered by button
+          aria-hidden="true"
         />
 
         <Separator orientation="vertical" className="h-8 mx-1" />

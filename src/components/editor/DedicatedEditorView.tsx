@@ -8,21 +8,25 @@ import ResumeEditor from './ResumeEditor';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { X, AlignLeft, AlignCenter, AlignRight, ImagePlus } from 'lucide-react'; // Replaced Image with ImagePlus for clarity
+import { X, AlignLeft, AlignCenter, AlignRight, ImagePlus } from 'lucide-react';
 
 interface DedicatedEditorViewProps {
   currentContent: string;
   onContentChange: (newContent: string) => void;
 }
 
+const MENU_WIDTH_PX = 256; // Approx width of 'w-64'
+const MENU_HEIGHT_PX = 170; // Approximate height of the menu card
+const SPACING_PX = 10; // Spacing from image to menu
+
 const DedicatedEditorView: FC<DedicatedEditorViewProps> = ({ currentContent, onContentChange }) => {
   const editorRef = useRef<HTMLDivElement>(null);
+  const relativeContainerRef = useRef<HTMLDivElement>(null); // Ref for the relatively positioned container
   
   const [selectedImage, setSelectedImage] = useState<HTMLImageElement | null>(null);
   const [imageMenuPosition, setImageMenuPosition] = useState<{ top: number; left: number } | null>(null);
   const [imageRadiusInput, setImageRadiusInput] = useState<string>('');
 
-  // Effect to update editor's innerHTML when currentContent prop changes
   useEffect(() => {
     if (editorRef.current && editorRef.current.innerHTML !== currentContent) {
       editorRef.current.innerHTML = currentContent;
@@ -39,36 +43,76 @@ const DedicatedEditorView: FC<DedicatedEditorViewProps> = ({ currentContent, onC
     }
   }, [onContentChange]);
 
-  // Image Context Menu Logic
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
-      if (editorRef.current && editorRef.current.contains(event.target as Node)) {
-        const target = event.target as HTMLElement;
-        if (target.tagName === 'IMG') {
-          setSelectedImage(target as HTMLImageElement);
-          const editorRect = editorRef.current.getBoundingClientRect();
-          const imgRect = target.getBoundingClientRect();
-          setImageMenuPosition({
-            top: imgRect.top - editorRect.top + imgRect.height + 5 + editorRef.current.scrollTop,
-            left: imgRect.left - editorRect.left + editorRef.current.scrollLeft,
-          });
-          setImageRadiusInput(target.style.borderRadius || '');
-          return;
+      const target = event.target as HTMLElement;
+
+      if (editorRef.current && editorRef.current.contains(target) && target.tagName === 'IMG') {
+        setSelectedImage(target as HTMLImageElement);
+        setImageRadiusInput(target.style.borderRadius || '');
+
+        if (relativeContainerRef.current) {
+          const imageRect = target.getBoundingClientRect();
+          const containerRect = relativeContainerRef.current.getBoundingClientRect();
+
+          const imgRelTop = imageRect.top - containerRect.top;
+          const imgRelLeft = imageRect.left - containerRect.left;
+          const imgRelRight = imageRect.right - containerRect.left;
+          const imgRelBottom = imageRect.bottom - containerRect.top;
+
+          let menuTop: number, menuLeft: number;
+
+          // Try to place to the right
+          if (containerRect.width - imgRelRight >= MENU_WIDTH_PX + SPACING_PX) {
+            menuLeft = imgRelRight + SPACING_PX;
+            menuTop = imgRelTop;
+          } 
+          // Try to place to the left
+          else if (imgRelLeft >= MENU_WIDTH_PX + SPACING_PX) {
+            menuLeft = imgRelLeft - MENU_WIDTH_PX - SPACING_PX;
+            menuTop = imgRelTop;
+          } 
+          // Fallback: place below
+          else {
+            menuTop = imgRelBottom + SPACING_PX;
+            menuLeft = imgRelLeft;
+            if (menuLeft + MENU_WIDTH_PX > containerRect.width - SPACING_PX) {
+              menuLeft = containerRect.width - MENU_WIDTH_PX - SPACING_PX;
+            }
+            menuLeft = Math.max(SPACING_PX, menuLeft);
+          }
+          
+          // Clamp menu position to be within the container (simplified clamping)
+          menuTop = Math.max(SPACING_PX, menuTop);
+          if (menuTop + MENU_HEIGHT_PX > containerRect.height - SPACING_PX) {
+            menuTop = Math.max(SPACING_PX, containerRect.height - MENU_HEIGHT_PX - SPACING_PX);
+          }
+          
+          menuLeft = Math.max(SPACING_PX, menuLeft);
+           if (menuLeft + MENU_WIDTH_PX > containerRect.width - SPACING_PX) {
+             menuLeft = Math.max(SPACING_PX, containerRect.width - MENU_WIDTH_PX - SPACING_PX);
+           }
+
+          setImageMenuPosition({ top: menuTop, left: menuLeft });
         }
+        return;
       }
+      
       // If click is outside an image or outside the editor while menu is open
       if (imageMenuPosition) {
-         // A small delay to allow menu actions to fire before hiding
-        setTimeout(() => {
-            // Check if the click was on a menu item
-            let currentTarget = event.target as HTMLElement | null;
-            while (currentTarget) {
-                if (currentTarget.id === 'image-context-menu') return;
-                currentTarget = currentTarget.parentElement;
+        let currentTarget = event.target as HTMLElement | null;
+        let isClickInsideMenu = false;
+        while (currentTarget) {
+            if (currentTarget.id === 'image-context-menu') {
+                isClickInsideMenu = true;
+                break;
             }
+            currentTarget = currentTarget.parentElement;
+        }
+        if (!isClickInsideMenu) {
             setSelectedImage(null);
             setImageMenuPosition(null);
-        }, 50);
+        }
       }
     };
 
@@ -76,7 +120,7 @@ const DedicatedEditorView: FC<DedicatedEditorViewProps> = ({ currentContent, onC
     return () => {
       document.removeEventListener('click', handleClickOutside);
     };
-  }, [imageMenuPosition]); // Re-run if menu is shown/hidden to correctly manage listener
+  }, [imageMenuPosition]); 
 
   const handleDeleteImage = () => {
     if (selectedImage && selectedImage.parentNode) {
@@ -93,7 +137,7 @@ const DedicatedEditorView: FC<DedicatedEditorViewProps> = ({ currentContent, onC
       selectedImage.style.display = '';
       selectedImage.style.marginLeft = '';
       selectedImage.style.marginRight = '';
-      selectedImage.style.margin = '5px'; // Reset to default margin
+      selectedImage.style.margin = '5px'; 
 
       if (alignment === 'left') {
         selectedImage.style.float = 'left';
@@ -118,7 +162,7 @@ const DedicatedEditorView: FC<DedicatedEditorViewProps> = ({ currentContent, onC
   };
 
   return (
-    <div className="space-y-4 relative"> {/* Added relative positioning for context menu */}
+    <div className="space-y-4 relative" ref={relativeContainerRef}>
       <EditorToolbar editorRef={editorRef} onContentChange={handleToolbarChange} />
       <ResumeEditor
         ref={editorRef}

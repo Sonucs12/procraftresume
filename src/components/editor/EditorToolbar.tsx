@@ -11,6 +11,7 @@ import {
 } from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import React from 'react';
 
 interface EditorToolbarProps {
@@ -29,24 +30,39 @@ const fontFamilies = [
 ];
 
 const fontSizes = [
-  { label: '8pt', value: '1' }, 
+  { label: '8pt', value: '1' },
   { label: '10pt', value: '2' },
   { label: '11pt', value: '3' },
-  { label: '12pt', value: '4' }, 
-  { label: '14pt', value: '5' }, 
-  { label: '18pt', value: '6' }, 
-  { label: '24pt', value: '7' }, 
+  { label: '12pt', value: '4' },
+  { label: '14pt', value: '5' },
+  { label: '18pt', value: '6' },
+  { label: '24pt', value: '7' },
 ];
+
+const colorPalette = [
+  { name: 'Black', value: '#000000' },
+  { name: 'Red', value: '#FF0000' },
+  { name: 'Green', value: '#00FF00' },
+  { name: 'Blue', value: '#0000FF' },
+  { name: 'Yellow', value: '#FFFF00' },
+  { name: 'Magenta', value: '#FF00FF' },
+  { name: 'Cyan', value: '#00FFFF' },
+  { name: 'Orange', value: '#FFA500' },
+  { name: 'Purple', value: '#800080' },
+  { name: 'Brown', value: '#A52A2A' },
+  { name: 'Gray', value: '#808080' },
+  { name: 'White', value: '#FFFFFF' },
+];
+
 
 const EditorToolbar: FC<EditorToolbarProps> = ({ editorRef, onContentChange }) => {
   const imageInputRef = React.useRef<HTMLInputElement>(null);
-  const colorInputRef = React.useRef<HTMLInputElement>(null);
 
   const execCmd = (command: string, value?: string) => {
     if (editorRef.current) {
-      editorRef.current.focus(); 
+      editorRef.current.focus();
       document.execCommand(command, false, value);
-      onContentChange(); 
+      onContentChange();
     }
   };
 
@@ -65,7 +81,7 @@ const EditorToolbar: FC<EditorToolbarProps> = ({ editorRef, onContentChange }) =
           </tr>
         </tbody>
       </table>
-      <p><br></p> 
+      <p><br></p>
     `;
     execCmd('insertHTML', html);
   };
@@ -80,7 +96,7 @@ const EditorToolbar: FC<EditorToolbarProps> = ({ editorRef, onContentChange }) =
         execCmd('insertHTML', imgHtml);
       };
       reader.readAsDataURL(file);
-      if (imageInputRef.current) { 
+      if (imageInputRef.current) {
         imageInputRef.current.value = "";
       }
     }
@@ -90,14 +106,10 @@ const EditorToolbar: FC<EditorToolbarProps> = ({ editorRef, onContentChange }) =
     imageInputRef.current?.click();
   };
 
-  const triggerColorPicker = () => {
-    colorInputRef.current?.click();
+  const applyTextColor = (color: string) => {
+    execCmd('foreColor', color);
   };
 
-  const handleColorChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    execCmd('foreColor', event.target.value);
-  };
-  
   return (
     <TooltipProvider>
       <div className="flex flex-wrap items-center gap-1 p-2 border-b bg-card sticky top-0 z-10">
@@ -145,7 +157,7 @@ const EditorToolbar: FC<EditorToolbarProps> = ({ editorRef, onContentChange }) =
             ))}
           </SelectContent>
         </Select>
-        
+
         <Separator orientation="vertical" className="h-8 mx-1" />
 
         <Tooltip>
@@ -173,22 +185,37 @@ const EditorToolbar: FC<EditorToolbarProps> = ({ editorRef, onContentChange }) =
           <TooltipContent><p>Underline (Ctrl+U)</p></TooltipContent>
         </Tooltip>
 
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button variant="outline" size="icon" onClick={triggerColorPicker} aria-label="Text Color">
-              <Palette />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent><p>Text Color</p></TooltipContent>
-        </Tooltip>
-        <input
-          type="color"
-          ref={colorInputRef}
-          onChange={handleColorChange}
-          style={{ display: 'none' }}
-          aria-label="Text color picker"
-        />
-
+        <Popover>
+          <PopoverTrigger asChild>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button variant="outline" size="icon" aria-label="Text Color">
+                  <Palette />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent><p>Text Color</p></TooltipContent>
+            </Tooltip>
+          </PopoverTrigger>
+          <PopoverContent className="w-auto p-2">
+            <div className="grid grid-cols-4 gap-1">
+              {colorPalette.map((color) => (
+                <Tooltip key={color.name}>
+                  <TooltipTrigger asChild>
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      className="h-8 w-8 border"
+                      style={{ backgroundColor: color.value }}
+                      onClick={() => applyTextColor(color.value)}
+                      aria-label={color.name}
+                    />
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom"><p>{color.name}</p></TooltipContent>
+                </Tooltip>
+              ))}
+            </div>
+          </PopoverContent>
+        </Popover>
 
         <Separator orientation="vertical" className="h-8 mx-1" />
 
@@ -208,9 +235,9 @@ const EditorToolbar: FC<EditorToolbarProps> = ({ editorRef, onContentChange }) =
           </TooltipTrigger>
           <TooltipContent><p>Numbered List</p></TooltipContent>
         </Tooltip>
-        
+
         <Separator orientation="vertical" className="h-8 mx-1" />
-        
+
         <Tooltip>
           <TooltipTrigger asChild>
             <Button variant="outline" size="icon" onClick={insertTable} aria-label="Insert Table">

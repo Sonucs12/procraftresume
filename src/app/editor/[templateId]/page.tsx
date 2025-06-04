@@ -36,19 +36,19 @@ export default function EditorPage() {
     const foundTemplate = resumeTemplates.find(t => t.id === templateId);
     if (foundTemplate) {
       setTemplate(foundTemplate);
-      if (!resumeContent || resumeContent.length < 50) { 
+      if (!resumeContent || resumeContent.length < 50) {
           setResumeContent(foundTemplate.initialContent);
       }
     } else {
       toast({ title: "Template not found", description: "Redirecting to templates page.", variant: "destructive" });
       router.push('/templates');
     }
-  }, [templateId, router, toast, resumeContent]); 
+  }, [templateId, router, toast, resumeContent]);
 
   const handleContentChange = useCallback((newContent: string) => {
     setResumeContent(newContent);
   }, []);
-  
+
   const handleOptimizedResume = useCallback((optimizedHtml: string) => {
     setResumeContent(optimizedHtml);
   }, []);
@@ -58,11 +58,11 @@ export default function EditorPage() {
       title: 'PDF Download Initiated',
       description: 'Your resume is being prepared for download.',
     });
-    
+
     const printableIframe = document.createElement('iframe');
     printableIframe.style.position = 'fixed';
     printableIframe.style.visibility = 'hidden';
-    printableIframe.style.width = '210mm'; 
+    printableIframe.style.width = '210mm';
     printableIframe.style.height = '297mm';
     printableIframe.style.border = 'none';
     document.body.appendChild(printableIframe);
@@ -105,14 +105,14 @@ export default function EditorPage() {
         '</html>';
       iframeDoc.write(htmlStringToWrite);
       iframeDoc.close();
-      
+
       printableIframe.contentWindow?.focus();
       setTimeout(() => {
         printableIframe.contentWindow?.print();
         setTimeout(() => {
           document.body.removeChild(printableIframe);
-        }, 2000); 
-      }, 500); 
+        }, 2000);
+      }, 500);
     } else {
       toast({ title: "Error", description: "Could not prepare content for printing.", variant: "destructive"});
       if(printableIframe) document.body.removeChild(printableIframe);
@@ -144,7 +144,6 @@ export default function EditorPage() {
     return (
       <div className="space-y-6">
         <div className="flex justify-between items-center">
-          {/* Removed Back Button Skeleton */}
           <Skeleton className="h-10 w-40" /> {/* Title */}
           <div className="flex gap-2">
             <Skeleton className="h-10 w-10" /> {/* AI Optimize Button Skeleton */}
@@ -161,17 +160,16 @@ export default function EditorPage() {
     <TooltipProvider>
       <div className="space-y-6">
         <div className="flex flex-wrap justify-between items-center gap-4">
-          {/* Back button removed */}
           <h1 className="text-2xl font-semibold text-primary flex-grow text-center md:text-left order-first md:order-none w-full md:w-auto mb-4 md:mb-0">
             Editing: {template.name}
           </h1>
           <div className="flex gap-2">
             <Tooltip>
               <TooltipTrigger asChild>
-                <Button 
-                  onClick={() => setIsAiOptimizerOpen(true)} 
-                  variant="outline" 
-                  size="icon" 
+                <Button
+                  onClick={() => setIsAiOptimizerOpen(true)}
+                  variant="outline"
+                  size="icon"
                   className="bg-accent hover:bg-accent/90 text-accent-foreground"
                   aria-label="AI Optimize"
                 >
@@ -206,7 +204,7 @@ export default function EditorPage() {
           currentContent={resumeContent}
           onContentChange={handleContentChange}
         />
-        
+
         <AiOptimizerDialog
           currentResumeHtml={resumeContent}
           onOptimizedResume={handleOptimizedResume}

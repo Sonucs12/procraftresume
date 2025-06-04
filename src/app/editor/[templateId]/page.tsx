@@ -18,50 +18,8 @@ import { Download, Share2, MoreVertical, Wand2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import type { Metadata, ResolvingMetadata } from 'next';
 
-
-// This function is not part of the client component but is used by Next.js at build time/request time
-// Note: Since this page is client-rendered ('use client'), Next.js typically expects
-// metadata to be exported from a `layout.tsx` or a server component `page.tsx`.
-// For dynamic metadata on a client page, the actual update often happens client-side via `document.title`
-// or a meta tag manager if truly dynamic per interaction is needed.
-// However, `generateMetadata` is the standard way for server-driven metadata for routes.
-// If Next.js doesn't pick this up for a 'use client' page.tsx,
-// we might need to adjust, but this is the standard declaration.
-
-type EditorPageProps = {
-  params: { templateId: string };
-};
-
-// This export needs to be outside the component for Next.js to recognize it for metadata generation.
-// It cannot be inside the EditorPage client component.
-// To make this work correctly, this file should technically not be 'use client' at the top level if generateMetadata is to be used server-side.
-// Given it is 'use client', dynamic title changes would typically be done via useEffect and document.title.
-// For static metadata generation at build time for dynamic routes, we can keep it here.
-export async function generateMetadata(
-  { params }: EditorPageProps,
-  parent: ResolvingMetadata
-): Promise<Metadata> {
-  const templateId = params.templateId;
-  const template = resumeTemplates.find(t => t.id === templateId);
-
-  if (!template) {
-    return {
-      title: 'Resume Editor - ProCraft Resume',
-      description: 'Edit your professional resume using a selected template.',
-    };
-  }
-
-  return {
-    title: `Editing: ${template.name} - ProCraft Resume`,
-    description: `Customize the ${template.name} resume template. ${template.description}`,
-    alternates: {
-      canonical: `/editor/${template.id}`,
-    },
-  };
-}
-
+// generateMetadata function has been MOVED to src/app/editor/[templateId]/layout.tsx
 
 export default function EditorPage() {
   const router = useRouter();
@@ -79,7 +37,7 @@ export default function EditorPage() {
     const foundTemplate = resumeTemplates.find(t => t.id === templateId);
     if (foundTemplate) {
       setTemplate(foundTemplate);
-      // Client-side title update for 'use client' components
+      // Client-side title update for 'use client' components, complements server-side metadata
       document.title = `Editing: ${foundTemplate.name} - ProCraft Resume`;
       if (!resumeContent || resumeContent.length < 50) {
           setResumeContent(foundTemplate.initialContent);
@@ -205,8 +163,7 @@ export default function EditorPage() {
             <Skeleton className="h-10 w-10" />
           </div>
         </div>
-        {/* Removed the full width skeleton for the title */}
-        <Skeleton className="h-[calc(100vh-220px)] w-full" /> {/* Adjusted height */}
+        <Skeleton className="h-[calc(100vh-220px)] w-full" />
       </div>
     );
   }
@@ -215,8 +172,7 @@ export default function EditorPage() {
     <TooltipProvider>
       <div className="space-y-6">
         <div className="flex justify-end items-center gap-4">
-          {/* Removed h1 title */}
-          <div className="flex gap-2"> {/* This div will be pushed to the right */}
+          <div className="flex gap-2"> 
             <Tooltip>
               <TooltipTrigger asChild>
                 <Button

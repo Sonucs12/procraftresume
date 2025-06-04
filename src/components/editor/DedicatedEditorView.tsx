@@ -21,7 +21,7 @@ const SPACING_PX = 10; // Spacing from image to menu
 
 const DedicatedEditorView: FC<DedicatedEditorViewProps> = ({ currentContent, onContentChange }) => {
   const editorRef = useRef<HTMLDivElement>(null);
-  const relativeContainerRef = useRef<HTMLDivElement>(null); // Ref for the relatively positioned container
+  const relativeContainerRef = useRef<HTMLDivElement>(null);
   
   const [selectedImage, setSelectedImage] = useState<HTMLImageElement | null>(null);
   const [imageMenuPosition, setImageMenuPosition] = useState<{ top: number; left: number } | null>(null);
@@ -43,62 +43,68 @@ const DedicatedEditorView: FC<DedicatedEditorViewProps> = ({ currentContent, onC
     }
   }, [onContentChange]);
 
+  const repositionImageMenu = useCallback((imageElement: HTMLImageElement | null) => {
+    if (!relativeContainerRef.current || !imageElement) {
+      setImageMenuPosition(null); // Hide menu if no image or container
+      return;
+    }
+
+    const imageRect = imageElement.getBoundingClientRect();
+    const containerRect = relativeContainerRef.current.getBoundingClientRect();
+
+    const imgRelTop = imageRect.top - containerRect.top + relativeContainerRef.current.scrollTop;
+    const imgRelLeft = imageRect.left - containerRect.left + relativeContainerRef.current.scrollLeft;
+    const imgRelRight = imageRect.right - containerRect.left + relativeContainerRef.current.scrollLeft;
+    const imgRelBottom = imageRect.bottom - containerRect.top + relativeContainerRef.current.scrollTop;
+
+    let menuTop: number, menuLeft: number;
+
+    // Try to place to the right
+    if (containerRect.width - imgRelRight >= MENU_WIDTH_PX + SPACING_PX) {
+      menuLeft = imgRelRight + SPACING_PX;
+      menuTop = imgRelTop;
+    } 
+    // Try to place to the left
+    else if (imgRelLeft >= MENU_WIDTH_PX + SPACING_PX) {
+      menuLeft = imgRelLeft - MENU_WIDTH_PX - SPACING_PX;
+      menuTop = imgRelTop;
+    } 
+    // Fallback: place below
+    else {
+      menuTop = imgRelBottom + SPACING_PX;
+      menuLeft = imgRelLeft;
+      if (menuLeft + MENU_WIDTH_PX > containerRect.width - SPACING_PX) {
+        menuLeft = containerRect.width - MENU_WIDTH_PX - SPACING_PX;
+      }
+      menuLeft = Math.max(SPACING_PX, menuLeft);
+    }
+    
+    menuTop = Math.max(SPACING_PX, menuTop);
+    if (menuTop + MENU_HEIGHT_PX > containerRect.height - SPACING_PX + relativeContainerRef.current.scrollTop) {
+       menuTop = Math.max(SPACING_PX, containerRect.height - MENU_HEIGHT_PX - SPACING_PX + relativeContainerRef.current.scrollTop);
+    }
+    
+    menuLeft = Math.max(SPACING_PX, menuLeft);
+     if (menuLeft + MENU_WIDTH_PX > containerRect.width - SPACING_PX + relativeContainerRef.current.scrollLeft) {
+       menuLeft = Math.max(SPACING_PX, containerRect.width - MENU_WIDTH_PX - SPACING_PX + relativeContainerRef.current.scrollLeft);
+     }
+
+    setImageMenuPosition({ top: menuTop, left: menuLeft });
+  }, [relativeContainerRef]);
+
+
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       const target = event.target as HTMLElement;
 
       if (editorRef.current && editorRef.current.contains(target) && target.tagName === 'IMG') {
-        setSelectedImage(target as HTMLImageElement);
-        setImageRadiusInput(target.style.borderRadius || '');
-
-        if (relativeContainerRef.current) {
-          const imageRect = target.getBoundingClientRect();
-          const containerRect = relativeContainerRef.current.getBoundingClientRect();
-
-          const imgRelTop = imageRect.top - containerRect.top;
-          const imgRelLeft = imageRect.left - containerRect.left;
-          const imgRelRight = imageRect.right - containerRect.left;
-          const imgRelBottom = imageRect.bottom - containerRect.top;
-
-          let menuTop: number, menuLeft: number;
-
-          // Try to place to the right
-          if (containerRect.width - imgRelRight >= MENU_WIDTH_PX + SPACING_PX) {
-            menuLeft = imgRelRight + SPACING_PX;
-            menuTop = imgRelTop;
-          } 
-          // Try to place to the left
-          else if (imgRelLeft >= MENU_WIDTH_PX + SPACING_PX) {
-            menuLeft = imgRelLeft - MENU_WIDTH_PX - SPACING_PX;
-            menuTop = imgRelTop;
-          } 
-          // Fallback: place below
-          else {
-            menuTop = imgRelBottom + SPACING_PX;
-            menuLeft = imgRelLeft;
-            if (menuLeft + MENU_WIDTH_PX > containerRect.width - SPACING_PX) {
-              menuLeft = containerRect.width - MENU_WIDTH_PX - SPACING_PX;
-            }
-            menuLeft = Math.max(SPACING_PX, menuLeft);
-          }
-          
-          // Clamp menu position to be within the container (simplified clamping)
-          menuTop = Math.max(SPACING_PX, menuTop);
-          if (menuTop + MENU_HEIGHT_PX > containerRect.height - SPACING_PX) {
-            menuTop = Math.max(SPACING_PX, containerRect.height - MENU_HEIGHT_PX - SPACING_PX);
-          }
-          
-          menuLeft = Math.max(SPACING_PX, menuLeft);
-           if (menuLeft + MENU_WIDTH_PX > containerRect.width - SPACING_PX) {
-             menuLeft = Math.max(SPACING_PX, containerRect.width - MENU_WIDTH_PX - SPACING_PX);
-           }
-
-          setImageMenuPosition({ top: menuTop, left: menuLeft });
-        }
+        const clickedImage = target as HTMLImageElement;
+        setSelectedImage(clickedImage);
+        setImageRadiusInput(clickedImage.style.borderRadius || '');
+        repositionImageMenu(clickedImage); // Use the new function
         return;
       }
       
-      // If click is outside an image or outside the editor while menu is open
       if (imageMenuPosition) {
         let currentTarget = event.target as HTMLElement | null;
         let isClickInsideMenu = false;
@@ -120,18 +126,18 @@ const DedicatedEditorView: FC<DedicatedEditorViewProps> = ({ currentContent, onC
     return () => {
       document.removeEventListener('click', handleClickOutside);
     };
-  }, [imageMenuPosition]); 
+  }, [imageMenuPosition, repositionImageMenu]); 
 
-  const handleDeleteImage = () => {
+  const handleDeleteImage = useCallback(() => {
     if (selectedImage && selectedImage.parentNode) {
       selectedImage.parentNode.removeChild(selectedImage);
-      setSelectedImage(null);
-      setImageMenuPosition(null);
       onContentChange(editorRef.current?.innerHTML || '');
     }
-  };
+    setSelectedImage(null);
+    setImageMenuPosition(null);
+  }, [selectedImage, onContentChange, editorRef]);
 
-  const handleAlignImage = (alignment: 'left' | 'center' | 'right') => {
+  const handleAlignImage = useCallback((alignment: 'left' | 'center' | 'right') => {
     if (selectedImage) {
       selectedImage.style.float = '';
       selectedImage.style.display = '';
@@ -151,15 +157,17 @@ const DedicatedEditorView: FC<DedicatedEditorViewProps> = ({ currentContent, onC
         selectedImage.style.marginRight = 'auto';
       }
       onContentChange(editorRef.current?.innerHTML || '');
+      repositionImageMenu(selectedImage); // Reposition menu after alignment
     }
-  };
+  }, [selectedImage, onContentChange, editorRef, repositionImageMenu]);
 
-  const handleApplyImageRadius = () => {
+  const handleApplyImageRadius = useCallback(() => {
     if (selectedImage) {
       selectedImage.style.borderRadius = imageRadiusInput;
       onContentChange(editorRef.current?.innerHTML || '');
+      repositionImageMenu(selectedImage); // Reposition menu after radius change
     }
-  };
+  }, [selectedImage, imageRadiusInput, onContentChange, editorRef, repositionImageMenu]);
 
   return (
     <div className="space-y-4 relative" ref={relativeContainerRef}>
